@@ -17,6 +17,11 @@ function brebo_contact_theme(): array {
  * Implements hook_mail().
  */
 function brebo_contact_mail(string $key, array &$message, array $params): void {
+  if ($key === 'deal_customer_verification') {
+    $message['subject'] = $params['subject'];
+    $message['body'][] = $params['body'];
+    return;
+  }
   if ($key !== 'website_contact_request') {
     return;
   }
