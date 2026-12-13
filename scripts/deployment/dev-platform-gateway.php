@@ -56,7 +56,7 @@ final class DevPlatformGateway
         $private = $cfg['private_files'] ?? '';
         if (!is_string($public) || !is_string($private)
             || !str_starts_with($public, $checkout.'/sites/default/')
-            || !str_starts_with($private, $home.'/') || str_starts_with($private, $root.'/') || $private === $root) {
+            || !str_starts_with($private, $home.'/private/')) {
             throw new DomainException('TEST_STORAGE_UNVERIFIED');
         }
         foreach ([$public, $private] as $path) {
@@ -64,7 +64,7 @@ final class DevPlatformGateway
                 throw new DomainException('TEST_STORAGE_UNVERIFIED');
             }
         }
-        return $cfg + ['public_root' => $root];
+        return array_replace($cfg, ['public_root' => $root]);
     }
 
     private static function requireTrue(bool $ok, string $code): void
@@ -83,7 +83,7 @@ final class DevPlatformGateway
     }
 
     /** Bounded output, no remote tool errors or secrets echoed to Actions. */
-    private static function run(array $command, string $cwd, string $code, int $max = 65536): string
+    private static function run(array $command, string $cwd, string $code, int $max = 65536, bool $raw = false): string
     {
         $output = tmpfile();
         self::requireTrue(is_resource($output), 'TEMP_OUTPUT_UNAVAILABLE');
@@ -94,7 +94,7 @@ final class DevPlatformGateway
             rewind($output);
             $text = stream_get_contents($output, $max+1);
             self::requireTrue($status===0 && is_string($text) && strlen($text)<=$max, $code);
-            return trim($text);
+            return $raw ? $text : trim($text);
         } finally {
             fclose($output);
         }
@@ -174,8 +174,8 @@ PHP;
         $asset='themes/custom/brebo_theme/logo.svg';
         $assetUrl=$url.$asset.'?v='.self::git(['rev-parse','HEAD'],$checkout,'DEPLOYED_SHA_UNAVAILABLE');
         $local=file_get_contents($checkout.'/'.$asset);
-        $remote=self::run(['curl','--proto','=https','--fail','--max-time','20','--silent','--show-error',$assetUrl],$checkout,'DEV_PUBLIC_ASSET_FAILED',1048576);
-        self::requireTrue(is_string($local)&&hash_equals(hash('sha256',trim($local)),hash('sha256',$remote)),'DEV_PUBLIC_ASSET_MISMATCH');
+        $remote=self::run(['curl','--proto','=https','--fail','--max-time','20','--silent','--show-error',$assetUrl],$checkout,'DEV_PUBLIC_ASSET_FAILED',1048576,true);
+        self::requireTrue(is_string($local)&&hash_equals(hash('sha256',$local),hash('sha256',$remote)),'DEV_PUBLIC_ASSET_MISMATCH');
     }
 
     public static function main(): void
@@ -195,8 +195,7 @@ PHP;
         $config=json_decode($raw,true,16,JSON_THROW_ON_ERROR);
         self::requireTrue(is_array($config),'PRIVATE_DEV_CONFIG_INVALID');
         $cfg=self::config($config,$home,$user,$host);
-        $cfg['public_root']=$home.'/domains/'.$host.'/public_html';
-        putenv('GIT_TERMINAL_PROMPT=0');
+                putenv('GIT_TERMINAL_PROMPT=0');
         putenv('GIT_OPTIONAL_LOCKS=0');
         self::layout($cfg);
         $checkout=$cfg['checkout'];
