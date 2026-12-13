@@ -42,7 +42,8 @@ final class DealCustomerIntakeController extends ControllerBase {
     if (!$enabled || strlen($secret) < 32 || !$request->isSecure()
       || !preg_match('/^dev-platform\.[a-z0-9.-]+$/D', $host)
       || $request->getHost() !== $host || $request->getPort() !== 443
-      || $request->getQueryString() !== NULL || !$request->hasSession()) {
+      || $request->getQueryString() !== NULL || !$request->hasSession()
+      || !in_array($request->getMethod(), ['GET', 'POST'], TRUE)) {
       return $this->response('<h1>Pagina niet beschikbaar</h1>', 404);
     }
     $session = $request->getSession();
@@ -58,6 +59,7 @@ final class DealCustomerIntakeController extends ControllerBase {
       $posted = $request->request->all();
       if (!is_string($posted['csrf'] ?? NULL) || !hash_equals($state['csrf'], $posted['csrf'])
         || ($request->headers->has('Origin') && $request->headers->get('Origin') !== 'https://' . $host)
+        || ($request->headers->has('Sec-Fetch-Site') && !in_array($request->headers->get('Sec-Fetch-Site'), ['same-origin', 'none'], TRUE))
         || (int) $request->server->get('CONTENT_LENGTH', 0) > 65536) {
         return $this->response('<h1>Verzoek niet toegestaan</h1>', 403);
       }
@@ -144,8 +146,13 @@ final class DealCustomerIntakeController extends ControllerBase {
           $view = $this->office->request(['action' => 'save', 'session' => $state['office_session'], 'revision' => $revision, 'answers' => $answers]);
           $notice = 'Uw antwoorden zijn opgeslagen.';
           if ($action === 'submit') {
-            $view = $this->office->request(['action' => 'submit', 'session' => $state['office_session'], 'revision' => $view['revision']]);
-            $notice = 'Hartelijk dank. Uw aanvullingen zijn ingediend bij BREBO.';
+            if (array_diff_key($view['questions'] ?? [], $answers) !== []) {
+              $notice = 'Uw antwoorden zijn opgeslagen. Er zijn aanvullende vragen geopend. Bekijk deze voordat u indient.';
+            }
+            else {
+              $view = $this->office->request(['action' => 'submit', 'session' => $state['office_session'], 'revision' => $view['revision']]);
+              $notice = 'Hartelijk dank. Uw aanvullingen zijn ingediend bij BREBO.';
+            }
           }
         }
         else {
@@ -183,7 +190,7 @@ final class DealCustomerIntakeController extends ControllerBase {
     $h = static fn(mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $csrf = '<input type="hidden" name="csrf" value="' . $h($state['csrf']) . '">';
     $form = '<form method="post" action="' . self::PATH . '">' . $csrf;
-    $reset = $form . '<button class="secondary" name="action" value="reset">Opnieuw beginnen / afsluiten</button></form>';
+    $reset = $form . '<button class="secondary" name="action" value="reset">Afsluiten (na afsluiten is mogelijk een nieuwe uitnodiging nodig)</button></form>';
     $body = '<div class="brand">BREBO <span>BOUW EN ADVIES</span></div><p class="eyebrow">PERSOONLIJKE AANVRAAG</p><h1>Uw aanvraag aanvullen</h1>';
     if ($notice !== '') {
       $body .= '<p role="status" class="notice">' . $h($notice) . '</p>';
