@@ -70,21 +70,18 @@ Gebruik bij voorkeur squash merge voor afgebakende feature- en fix-PR's, zodat `
 
 ## 6. Deployment naar dev-platform
 
-Het exacte Hostinger-deploymentproces wordt vastgesteld in Issue #6. Tot dat besluit geldt:
-
-- voer geen stilzwijgende wijzigingen uit aan core/vendor-tracking;
-- documenteer handmatige servercommando's in iedere PR;
-- controleer branch en working tree vóór pull of checkout;
-- maak database- of configuratie-impact expliciet;
-- voer na deployment minimaal cache rebuild en functionele verificatie uit.
+Herstel #252: develop is uitsluitend de integratie- en testbranch. De oude productie-deploy, SEO-runtime en projectdiagnostiek zijn onvoorwaardelijk geblokkeerd. De nieuwe afzonderlijke dev-platform workflow gebruikt uitsluitend de geverifieerde testgateway; automatische uitrol staat standaard uit. Zie [het deploymentmodel](../deployment/current-hostinger-model.md) voor provisioning, scheiding van accounts/database/opslag, plan/deploy en rollback. Verander geen productie-instellingen of credentials vanuit een ontwikkel-PR.
 
 ## 7. Acceptatie en release
 
-Na merge naar `develop`:
+Na merge naar develop:
 
-1. deploy naar dev-platform;
-2. technische controles uitvoeren;
-3. functionele acceptatie registreren;
-4. gebreken als aparte Issues vastleggen;
-5. geaccepteerde wijzigingen bundelen in een release naar `main`;
-6. release notes en changelog bijwerken.
+1. deploy uitsluitend naar dev-platform, na afzonderlijke inrichting en planproef;
+2. technische controles en gezamenlijke Office-test/Platform-praktijkacceptatie uitvoeren;
+3. acceptatie en exacte SHA registreren;
+4. gebreken als aparte issues verwerken;
+5. geaccepteerde wijzigingen regulier bundelen in een release naar main;
+6. release notes, immutable release-tag, back-up en rollbackbewijs vastleggen;
+7. productie uitsluitend na expliciete goedkeuring via een afzonderlijke beveiligde releaseprocedure. Totdat die procedure en de bestaande productiebaseline werkelijk geverifieerd zijn, blijven de historische productie-workflows uit.
+
+Geen automatische publicatie naar brebobv.nl bij een develop-merge. De GitHub-bronpoort bewaakt deze scheiding. Een groene CI is geen bewijs van actieve testuitrol of productieacceptatie.
