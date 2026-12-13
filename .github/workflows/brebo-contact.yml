@@ -54,4 +54,4 @@ jobs:
           php -l modules/custom/brebo_customer_service/src/Controller/LegalController.php
 
       - name: Run contact unit tests
-        run: vendor/bin/phpunit -c core --colors=never modules/custom/brebo_contact/tests/src/Unit/JourneyContextRoutingTest.php
+        run: vendor/bin/phpunit -c core --colors=never modules/custom/brebo_contact/tests/src/Unit
