@@ -68,7 +68,7 @@ jobs:
               -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null \
               -o UserKnownHostsFile="$temp/known_hosts" -i "$temp/key" \
               -p "$DEV_SSH_PORT" "$DEV_SSH_USER@$DEV_SSH_HOST" brebo-dev-platform-deploy \
-              > "$temp/result"
+              > "$temp/result" 2> "$temp/remote-error" || { echo 'DEV_GATEWAY=BLOCKED'; exit 1; }
           # Never echo remote stderr/stdout that could contain configuration data.
           if [[ "$mode" == plan ]]; then
             grep -Fxq "DEV_PLATFORM_PLAN_OK=$EXACT_SHA" "$temp/result"
