@@ -13,3 +13,15 @@ brebo_contact.confirmation:
     _title: 'Bericht ontvangen'
   requirements:
     _access: 'TRUE'
+
+
+brebo_contact.deal_customer_intake:
+  path: '/aanvraag/aanvullen'
+  defaults:
+    _controller: '\Drupal\brebo_contact\Controller\DealCustomerIntakeController::page'
+    _title: 'Uw aanvraag aanvullen'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET, POST]
+  options:
+    no_cache: TRUE
