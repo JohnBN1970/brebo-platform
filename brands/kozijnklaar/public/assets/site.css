@@ -59,3 +59,20 @@
 .scroll-van__vehicle{position:absolute;left:0;bottom:0;width:118px;height:auto;max-width:none;transform:translate3d(var(--scroll-x,12px),0,0);filter:drop-shadow(0 3px 3px #17232d35);will-change:transform}
 @media(max-width:700px){.scroll-van{height:44px}.scroll-van::before{bottom:4px;height:2px}.scroll-van__vehicle{width:94px}}
 @media(prefers-reduced-motion:reduce){.scroll-van__vehicle{left:12px;transform:none!important;will-change:auto}}
+
+
+/* Parking departure and subtle exhaust puffs for the scroll-linked van. */
+.scroll-van__parking{position:absolute;left:0;bottom:0;width:150px;height:54px;opacity:1;transition:opacity .35s ease}
+.scroll-van__smoke{position:absolute;left:calc(var(--scroll-x,12px) - 17px);bottom:17px;width:28px;height:22px;opacity:0;pointer-events:none}
+.scroll-van__smoke i{position:absolute;bottom:0;width:8px;height:8px;border-radius:50%;background:#aeb9bf;filter:blur(1px);opacity:0}
+.scroll-van__smoke i:nth-child(1){left:0}
+.scroll-van__smoke i:nth-child(2){left:8px;bottom:2px;width:10px;height:10px}
+.scroll-van__smoke i:nth-child(3){left:17px}
+.scroll-van.is-driving .scroll-van__parking{opacity:0}
+.scroll-van.is-driving .scroll-van__smoke{opacity:1}
+.scroll-van.is-driving .scroll-van__smoke i{animation:van-exhaust 1.05s ease-out infinite}
+.scroll-van.is-driving .scroll-van__smoke i:nth-child(2){animation-delay:.22s}
+.scroll-van.is-driving .scroll-van__smoke i:nth-child(3){animation-delay:.44s}
+@keyframes van-exhaust{0%{transform:translate(0,0) scale(.55);opacity:0}18%{opacity:.55}100%{transform:translate(-12px,-17px) scale(1.7);opacity:0}}
+@media(max-width:700px){.scroll-van__parking{width:120px;height:44px}.scroll-van__smoke{bottom:13px}}
+@media(prefers-reduced-motion:reduce){.scroll-van__parking{opacity:1!important}.scroll-van__smoke{display:none!important}.scroll-van__smoke i{animation:none!important}}
