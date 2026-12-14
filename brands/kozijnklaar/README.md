@@ -19,3 +19,6 @@ Lokale browserproef: desktop (1440 px) en mobiel (390 px), alle assets, menu, ma
 ## Grenzen
 
 Geen prijsberekening, echte aanvraagverzending, contactgegevensverzameling, betaalfunctie, tracking, klantendossier of CompanyControl-koppeling. Geen verzonnen referenties, garanties, assortimentstoegankelijkheid of vestigingsadres. De producttypen/materialen zijn conceptkeuzes. Een definitieve privacyverklaring en bedrijfsgegevens vereisen nog vaststelling. De code heeft geen externe runtime-afhankelijkheden. Koppeling aan de bestaande Intake API v1 volgt als afzonderlijk werkpakket, met server-side secrets, gecontroleerde bronidentiteit, idempotentie, validatie en ontvangstbewijs. Geen tweede CRM.
+
+## Configurator v1.1
+Vaste vergelijkingsschaal voor alle toegestane maten en producttypen (1 m = 50 SVG-eenheden; geen fysieke schermmaat of productietekening). De detailstand past de tekening automatisch in beeld. Bewaar maximaal 30 verschillende ontwerpen met per ontwerp een aantal en optionele fictieve ruimte; wijzig of verwijder items en download één samenvatting met hoeveelheden en indicatieve oppervlakten. De lijst bestaat alleen in paginageheugen; herladen sluit de lokale aanvraag. Geen echte persoonsgegevens, foto-upload, serveropslag of CompanyControl-verzending. De zes-file deploymentinventaris en de VPS-gateway blijven ongewijzigd.

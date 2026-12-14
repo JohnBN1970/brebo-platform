@@ -44,6 +44,21 @@ with sync_playwright() as p:
     render(page)
     assert page.title().startswith('Kozijn Klaar')
     assert page.locator('#preview-area').inner_text() == '2,10 m²'
+    def geometry():
+        return page.locator('[data-frame-outline]').evaluate("e => [Number(e.getAttribute('width')), Number(e.getAttribute('height'))]")
+    initial = geometry()
+    assert initial == [75, 70]
+    page.locator('#width').fill('3000')
+    page.locator('#height').fill('2800')
+    assert geometry() == [150, 140]
+    assert page.locator('[data-scale-bar]').evaluate("e => Number(e.getAttribute('x2'))-Number(e.getAttribute('x1'))") == 50
+    page.locator('#scale-mode').select_option('detail')
+    assert geometry() != [150, 140]
+    assert page.locator('[data-scale-bar]').count() == 0
+    page.locator('#scale-mode').select_option('fixed')
+    assert geometry() == [150, 140]
+    page.locator('#width').fill('1500')
+    page.locator('#height').fill('1400')
     assert page.locator('.hero-visual img').evaluate('e=>e.naturalWidth')>0
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.screenshot(path=str(output / 'kozijn-klaar-desktop.png'),full_page=True, animations='disabled')

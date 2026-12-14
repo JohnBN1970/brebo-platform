@@ -35,13 +35,22 @@
   const drawing = $('#drawing'), panel = $('#aanvraag'), summary = $('#request-summary');
   const ns = 'http://www.w3.org/2000/svg';
   const fmt = new Intl.NumberFormat('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
-  let currentType = 'kozijn', snapshot = null;
+  const scaleMode = $('#scale-mode');
+  const project = [];
+  const projectPanel = $('#project-panel'), projectList = $('#project-list');
+  const quantityInput = $('#design-quantity'), locationInput = $('#design-location');
+  const MAX_DESIGNS = 30;
+  // Same drawing units per millimetre for every allowed size and product.
+  const FIXED_SCALE = 0.05;
+  let currentType = 'kozijn', snapshot = null, editingId = null, nextId = 1;
   function read() {
     const d = new FormData(form);
     const product = d.get('product'), color = d.get('color');
     const w = Number(d.get('width')), h = Number(d.get('height'));
     if (!types[product] || !colors[color] || !Number.isInteger(w) || w < 400 || w > 6000 || !Number.isInteger(h) || h < 400 || h > 3500) return null;
-    return {product, color, width:w, height:h, material:String(d.get('material')), layout:String(d.get('layout')), layoutLabel:layout.selectedOptions[0]?.textContent || '', area:w*h/1e6};
+    const material=String(d.get('material')), arrangement=String(d.get('layout'));
+    if (!types[product].layouts.some(([value])=>value===arrangement) || !['Nog te bepalen','Kunststof','Aluminium','Hout'].includes(material)) return null;
+    return {product, color, width:w, height:h, material, layout:arrangement, layoutLabel:layout.selectedOptions[0]?.textContent || '', area:w*h/1e6};
   }
   function changeType(type, reset) {
     if (!types[type]) return;
@@ -80,7 +89,11 @@
       txt(220,170,'Vul geldige maten in.');
       return;
     }
-    const frame = colors[c.color][1], ratio = Math.min(290/c.width,220/c.height);
+    const fixed = scaleMode.value === 'fixed';
+    const frame = colors[c.color][1], ratio = fixed ? FIXED_SCALE : Math.min(290/c.width,220/c.height);
+    $('#scale-caption').textContent = fixed
+      ? 'Vaste schaal voor alle maten en typen. De maatbalk van 1 meter blijft gelijk.'
+      : 'Detailweergave: de schets wordt passend gemaakt. Gebruik vaste schaal om de werkelijke maatverhoudingen te vergelijken.';
     const w = c.width*ratio, h = c.height*ratio, x = 220-w/2, y = 154-h/2;
     const f = Math.max(3,Math.min(11,Math.min(w,h)*.085));
     const ix=x+f, iy=y+f, iw=w-2*f, ih=h-2*f;
@@ -89,7 +102,7 @@
     svg('stop',{offset:'0%','stop-color':'#e6f4fb'},grad);
     svg('stop',{offset:'100%','stop-color':'#a7c7da'},grad);
     rect(x+4,y+5,w,h,'#23384416','none');
-    rect(x,y,w,h,frame,'#697781',{'stroke-width':1.6});
+    rect(x,y,w,h,frame,'#697781',{'stroke-width':1.6,'data-frame-outline':'true'});
     const handleColor = c.color === 'wit'||c.color==='creme' ? '#53636c' : '#f1f3f5';
     const divisions = ['two','slide'].includes(c.layout) || (c.layout==='turn'&&c.product==='kozijn') ? 2 : ['three','slide3'].includes(c.layout) ? 3 : 1;
     if(c.product==='deur' && c.layout!=='glazed') {
@@ -117,6 +130,14 @@
     txt(220,y+h+44,`${c.width} mm`);
     line(x-8,y,x-30,y,dim);line(x-8,y+h,x-30,y+h,dim);line(x-24,y,x-24,y+h,dim);
     txt(x-35,154,`${c.height} mm`,{transform:`rotate(-90 ${x-35} 154)`});
+    if (fixed) {
+      // A reference metre remains the same length even when both dimensions change.
+      const start=70, end=start+1000*FIXED_SCALE, sy=319;
+      line(start,sy,end,sy,'#31536a',{'stroke-width':2,'data-scale-bar':'true'});
+      line(start,sy-4,start,sy+4,'#31536a');
+      line(end,sy-4,end,sy+4,'#31536a');
+      txt((start+end)/2,sy-8,'1 m',{'font-size':11});
+    }
     $('#window-preview').setAttribute('aria-label',`Schematische weergave: ${types[c.product].label}, ${c.layoutLabel}, ${c.width} bij ${c.height} millimeter, ${colors[c.color][0]}`);
     $('#preview-title').textContent=`${types[c.product].label} · ${colors[c.color][0]}`;
     $('#preview-size').textContent=`${c.width} × ${c.height} mm`;
@@ -128,6 +149,7 @@
       snapshot=null;
       $('#request-status').textContent='';
     }
+    if(editingId!==null) $('#design-status').textContent='Wijzigingen nog niet bewaard.';
   }
   form.addEventListener('change', e => {
     invalidate();
@@ -138,35 +160,179 @@
     invalidate();
     if(e.target.name!=='product') render();
   });
-  document.querySelectorAll('.product-select').forEach(link=>link.addEventListener('click',()=>{
-    invalidate();changeType(link.dataset.product,true);
-  }));
+  scaleMode.addEventListener('change',render);
   function rows(c) {
-    return [ ['Type',types[c.product].label],['Afmetingen',`${c.width} × ${c.height} mm`],['Materiaal',c.material],['Indeling',c.layoutLabel],['Buitenkleur',colors[c.color][0]],['Indicatief oppervlak',`${fmt.format(c.area)} m²`] ];
+    return [
+      ['Type',types[c.product].label],
+      ['Afmetingen',String(c.width)+' × '+String(c.height)+' mm'],
+      ['Materiaal',c.material],['Indeling',c.layoutLabel],
+      ['Buitenkleur',colors[c.color][0]],
+      ['Ruimte',c.location || 'Niet opgegeven'],
+      ['Aantal',String(c.quantity)],
+      ['Indicatief oppervlak per stuk',fmt.format(c.area)+' m²'],
+      ['Indicatief totaaloppervlak',fmt.format(c.area*c.quantity)+' m²']
+    ];
+  }
+  function totals() {
+    return {
+      quantity:project.reduce((sum,c)=>sum+c.quantity,0),
+      area:project.reduce((sum,c)=>sum+c.area*c.quantity,0)
+    };
+  }
+  function updateEditorLabel() {
+    $('#design-mode').textContent=editingId===null
+      ? 'Nieuw ontwerp. Kies wat je in gedachten hebt.'
+      : 'Je past een eerder bewaard ontwerp aan.';
+    $('#save-design').textContent=editingId===null
+      ? 'Bewaar ontwerp en ga verder →' : 'Bewaar wijzigingen en ga verder →';
+  }
+  function focusEditor() {
+    $('#configurator').scrollIntoView({block:'start'});
+    widthInput.focus({preventScroll:true});
+  }
+  function newDesign(type='kozijn', scroll=true) {
+    panel.hidden=true;
+    snapshot=null;
+    editingId=null;
+    form.reset();
+    quantityInput.value='1';
+    locationInput.value='';
+    changeType(type,true);
+    $('#design-status').textContent='';
+    updateEditorLabel();
+    if(scroll) focusEditor();
+  }
+  document.querySelectorAll('.product-select').forEach(link=>link.addEventListener('click',()=>{
+    newDesign(link.dataset.product,false);
+  }));
+  function editDesign(id) {
+    const c=project.find(item=>item.id===id);
+    if(!c) return;
+    panel.hidden=true;
+    snapshot=null;
+    editingId=id;
+    changeType(c.product,false);
+    widthInput.value=String(c.width);
+    heightInput.value=String(c.height);
+    $('#material').value=c.material;
+    layout.value=c.layout;
+    form.querySelector('input[name="color"][value="'+c.color+'"]').checked=true;
+    quantityInput.value=String(c.quantity);
+    locationInput.value=c.location;
+    render();
+    $('#design-status').textContent='';
+    updateEditorLabel();
+    focusEditor();
+  }
+  function button(label,action,accessible) {
+    const el=document.createElement('button');
+    el.type='button';
+    el.className='text-link project-link';
+    el.textContent=label;
+    if(accessible) el.setAttribute('aria-label',accessible);
+    el.addEventListener('click',action);
+    return el;
+  }
+  function renderProject() {
+    projectPanel.hidden=project.length===0;
+    projectList.replaceChildren();
+    const total=totals();
+    $('#project-total').textContent=String(project.length)+' ontwerpen · '+String(total.quantity)+' elementen · '+fmt.format(total.area)+' m² indicatief';
+    project.forEach((c,index)=>{
+      const li=document.createElement('li');
+      li.className='project-item';
+      li.dataset.designId=String(c.id);
+      const number=document.createElement('span');
+      number.className='project-number';
+      number.textContent=String(index+1).padStart(2,'0');
+      const info=document.createElement('div');
+      info.className='project-info';
+      const title=document.createElement('strong');
+      title.textContent=types[c.product].label+(c.location?' · '+c.location:'');
+      const meta=document.createElement('small');
+      meta.textContent=String(c.width)+' × '+String(c.height)+' mm · '+c.layoutLabel+' · '+c.material+' · '+colors[c.color][0];
+      info.append(title,meta);
+      const amount=document.createElement('div');
+      amount.className='project-amount';
+      const count=document.createElement('strong');
+      count.textContent=String(c.quantity)+'×';
+      const area=document.createElement('small');
+      area.textContent=fmt.format(c.area*c.quantity)+' m²';
+      amount.append(count,area);
+      const actions=document.createElement('div');
+      actions.className='project-item-actions';
+      actions.append(button('Bewerk',()=>editDesign(c.id),'Bewerk ontwerp '+String(index+1)),
+        button('Verwijder',()=>removeDesign(c.id),'Verwijder ontwerp '+String(index+1)));
+      li.append(number,info,amount,actions);
+      projectList.append(li);
+    });
+  }
+  function review(id) {
+    snapshot=project.find(c=>c.id===id)||project[0]||null;
+    if(!snapshot) {panel.hidden=true;return;}
+    summary.replaceChildren();
+    for(const [key,value] of rows(snapshot)) {
+      const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=key;dd.textContent=value;row.append(dt,dd);summary.append(row);
+    }
+    const total=totals();
+    $('#request-project-count').textContent='De download bevat alle '+String(project.length)+' bewaarde ontwerpen ('+String(total.quantity)+' elementen).';
+    panel.hidden=false;
+    $('#request-status').textContent='';
+    $('#request-title').focus({preventScroll:true});panel.scrollIntoView({block:'start'});
+  }
+  function removeDesign(id) {
+    const index=project.findIndex(c=>c.id===id);
+    if(index<0)return;
+    project.splice(index,1);
+    const reviewing=!panel.hidden;
+    if(editingId===id){
+      editingId=null;
+      updateEditorLabel();
+      $('#design-status').textContent='Ontwerp verwijderd. Je kunt een nieuw ontwerp bewaren.';
+    }
+    renderProject();
+    if(reviewing) review(snapshot?.id);
+    else if(project.length) $('#project-title').focus({preventScroll:true});
+    else focusEditor();
   }
   form.addEventListener('submit',event=>{
     event.preventDefault();
     const c=read();if(!c||!form.reportValidity())return;
-    snapshot=c;summary.replaceChildren();
-    for(const [key,value] of rows(c)) {
-      const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
-      dt.textContent=key;dd.textContent=value;row.append(dt,dd);summary.append(row);
+    const quantity=Number(quantityInput.value);
+    if(!Number.isInteger(quantity)||quantity<1||quantity>100)return;
+    const existing=project.findIndex(item=>item.id===editingId);
+    if(existing<0 && project.length>=MAX_DESIGNS){
+      $('#design-status').textContent='Maximaal '+String(MAX_DESIGNS)+' verschillende ontwerpen. Bewerk of verwijder eerst een ontwerp.';
+      return;
     }
-    panel.hidden=false;$('#request-status').textContent='';
-    $('#request-title').focus({preventScroll:true});panel.scrollIntoView({block:'start'});
+    const item={...c,id:existing>=0?editingId:nextId++,quantity,location:locationInput.value.trim().slice(0,60)};
+    if(existing>=0)project[existing]=item;
+    else project.push(item);
+    editingId=item.id;
+    updateEditorLabel();
+    $('#design-status').textContent='Ontwerp bewaard in deze aanvraag.';
+    renderProject();
+    review(item.id);
   });
+  $('#new-design').addEventListener('click',()=>newDesign());
+  $('#review-project').addEventListener('click',()=>review(editingId));
   $('#edit-config').addEventListener('click',()=>{
-    panel.hidden=true;snapshot=null;
-    $('#configurator').scrollIntoView();widthInput.focus({preventScroll:true});
+    if(snapshot) editDesign(snapshot.id);
   });
   $('#request-form').addEventListener('submit',event=>{
-    event.preventDefault();if(!snapshot||!event.currentTarget.reportValidity())return;
+    event.preventDefault();
+    if(!project.length||!event.currentTarget.reportValidity())return;
     const d=new FormData(event.currentTarget);
-    const quantity=Number(d.get('quantity'));
-    if(!Number.isInteger(quantity)||quantity<1||quantity>100)return;
     const note=String(d.get('notes')).trim().slice(0,500);
-    const content=['KOZIJN KLAAR — FICTIEVE TESTAANVRAAG','Dit is een oriëntatie, geen offerte of verzonden aanvraag.','',...rows(snapshot).map(([k,v])=>`${k}: ${v}`),`Situatie: ${d.get('situation')}`,`Aantal: ${quantity}`,`Toelichting: ${note||'Geen'}`,'','Geen gegevens naar CompanyControl verstuurd.'].join('\r\n');
-    const url=URL.createObjectURL(new Blob(['\ufeff',content],{type:'text/plain;charset=utf-8'}));
+    const total=totals();
+    const content=['KOZIJN KLAAR — FICTIEVE TESTAANVRAAG','Dit is een oriëntatie, geen offerte of verzonden aanvraag.','',
+      'Ontwerpen: '+String(project.length),'Totaal aantal elementen: '+String(total.quantity),'Indicatief totaaloppervlak: '+fmt.format(total.area)+' m²',''];
+    project.forEach((c,index)=>{
+      content.push('ONTWERP '+String(index+1),...rows(c).map(([k,v])=>k+': '+v),'');
+    });
+    content.push('Situatie: '+String(d.get('situation')),'Toelichting: '+(note||'Geen'),'','Geen gegevens naar CompanyControl verstuurd.');
+    const url=URL.createObjectURL(new Blob(['\ufeff',content.join('\r\n')],{type:'text/plain;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='kozijn-klaar-testaanvraag.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
     $('#request-status').textContent='Samenvatting gedownload. Er is niets verzonden.';
   });
