@@ -12,6 +12,8 @@ on:
       - 'brands/kozijnklaar/**'
       - '.github/workflows/kozijnklaar-ci.yml'
 
+  workflow_dispatch:
+
 permissions:
   contents: read
 
@@ -36,6 +38,7 @@ jobs:
           test -z "$(find public -type l -print -quit)"
           sha256sum --strict -c SHA256SUMS
           bash -n install-test.sh
+          python -m unittest discover -s tests -p test_gateway.py
       - name: Install browser test dependencies
         run: |
           python -m pip install playwright==1.51.0 beautifulsoup4==4.13.4
@@ -59,3 +62,47 @@ jobs:
             brands/kozijnklaar/public/
             brands/kozijnklaar/SHA256SUMS
           if-no-files-found: error
+
+  deploy-test:
+    needs: verify
+    if: github.repository == 'JohnBN1970/brebo-platform' && github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.KOZIJNKLAAR_TEST_DEPLOY_ENABLED == 'true'
+    environment: kozijnklaar-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: kozijnklaar-test-deployment
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Deploy only the verified static test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXACT_SHA: ${{ github.sha }}
+          SSH_KEY: ${{ secrets.KOZIJNKLAAR_TEST_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.KOZIJNKLAAR_TEST_KNOWN_HOSTS }}
+          SSH_PORT: ${{ vars.KOZIJNKLAAR_TEST_SSH_PORT || '22' }}
+        working-directory: brands/kozijnklaar
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXACT_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$EXACT_SHA" ]]
+          [[ "$(gh api repos/JohnBN1970/brebo-platform/git/ref/heads/develop --jq .object.sha)" == "$EXACT_SHA" ]]
+          [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]] && (( 10#$SSH_PORT >= 1 && 10#$SSH_PORT <= 65535 ))
+          [[ -n "$SSH_KEY" && -n "$KNOWN_HOSTS" ]]
+          test "$(find public -type f | wc -l)" -eq 6
+          test -z "$(find public -type l -print -quit)"
+          sha256sum --strict -c SHA256SUMS
+          temp="$(mktemp -d)"
+          trap 'rm -rf -- "$temp"' EXIT
+          chmod 700 "$temp"
+          printf '%s\n' "$SSH_KEY" > "$temp/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          tar --format=ustar -cf "$temp/release.tar" SHA256SUMS public/index.html public/privacy.html public/assets/site.css public/assets/site.js public/assets/logo.webp public/assets/bedrijfsgebouw.webp
+          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile="$temp/known_hosts" -i "$temp/key" -p "$SSH_PORT" kozijnklaar_deploy@test.kozijnthuis.nl "kozijnklaar-deploy $EXACT_SHA" < "$temp/release.tar" > "$temp/result" 2> "$temp/error" || { echo 'KOZIJNKLAAR_TEST_GATEWAY=BLOCKED'; exit 1; }
+          grep -Fxq "KOZIJNKLAAR_TEST_DEPLOY_OK=$EXACT_SHA" "$temp/result"
+          echo "KOZIJNKLAAR_TEST_DEPLOY_OK=$EXACT_SHA"
