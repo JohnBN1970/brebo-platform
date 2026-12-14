@@ -1,0 +1,21 @@
+# Kozijn Klaar | testwebsite v1
+
+Zelfstandige, statische consumentenwebsite voor het merk Kozijn Klaar op `test.kozijnthuis.nl`. De homepage bevat het originele logo en de goedgekeurde bedrijfsgebouwvisualisatie (zichtbaar benoemd als toekomstbeeld), responsive productoverzicht, interactieve configurator, proces, FAQ en privacy-informatie voor de testomgeving.
+
+## Bron en release
+
+GitHub is de canonieke bron vanaf deze import. `public/` is de volledige statische webroot; de overige bestanden mogen niet publiek worden geserveerd. De originele ZIP blijft herleidbaar in commit `4037720116edbaef51d9f7a4ccb782565873a4de`. De CI controleert bronhashes, browserinteractie en een echte lokale HTTP-download. Automatische VPS-uitrol volgt pas na veilige ontwikkelstraat #252/#253 en een afzonderlijk begrensde deployroute. Alleen `/srv/brebo/kozijnklaar/test` en `test.kozijnthuis.nl` zijn testdoelen. De bewaarde `install-test.sh` is een handmatige beheerdersfallback: voer uitsluitend een afzonderlijk gecontroleerde kopie uit; geen root-SSH in CI. Geen DNS-, productie-, Nginx- of Office-wijzigingen door deze bronimport.
+
+## Test en acceptatie
+
+- Open https://test.kozijnthuis.nl en log in met het bestaande testaccount.
+- Kies alle vier de producttypen; pas maat, indeling en kleur aan. De schets en oppervlakte veranderen.
+- Controleer invoergrenzen, doorgaan naar de samenvatting, terug naar ontwerp, en lokale download (gebruik fictieve gegevens).
+- Controleer mobiel menu, desktop, FAQ, privacy-pagina en herkenbaarheid van het logo.
+- Zonder wachtwoord hoort de server HTTP 401 terug te geven.
+
+Lokale browserproef: desktop (1440 px) en mobiel (390 px), alle assets, menu, maatvalidatie, SVG, aanvraagstap en gegenereerde downloadinhoud. Browserproef gebruikt inlined lokale assets vanwege de netwerkbeperkingen van de bouwomgeving; daadwerkelijke bestandsdownload en live testserver zijn nog niet geverifieerd. `tests/browser.py` voert de lokale proef uit met Python, BeautifulSoup, Playwright en Chromium.
+
+## Grenzen
+
+Geen prijsberekening, echte aanvraagverzending, contactgegevensverzameling, betaalfunctie, tracking, klantendossier of CompanyControl-koppeling. Geen verzonnen referenties, garanties, assortimentstoegankelijkheid of vestigingsadres. De producttypen/materialen zijn conceptkeuzes. Een definitieve privacyverklaring en bedrijfsgegevens vereisen nog vaststelling. De code heeft geen externe runtime-afhankelijkheden. Koppeling aan de bestaande Intake API v1 volgt als afzonderlijk werkpakket, met server-side secrets, gecontroleerde bronidentiteit, idempotentie, validatie en ontvangstbewijs. Geen tweede CRM.
