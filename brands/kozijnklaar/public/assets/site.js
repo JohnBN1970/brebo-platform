@@ -383,5 +383,42 @@
     const a=document.createElement('a');a.href=url;a.download='kozijn-klaar-testaanvraag.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
     $('#request-status').textContent='Samenvatting gedownload. Er is niets verzonden.';
   });
+  // The decorative van follows document scroll progress, not an independent timer.
+  const scrollVan = $('#scroll-van');
+  const scrollVanVehicle = $('#scroll-van-vehicle');
+  if (scrollVan && scrollVanVehicle) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let scrollVanFrame = 0;
+    const updateScrollVan = () => {
+      scrollVanFrame = 0;
+      const inset = 12;
+      if (reducedMotion.matches) {
+        scrollVanVehicle.style.setProperty('--scroll-x', inset + 'px');
+        scrollVan.dataset.scrollProgress = '0.000';
+        return;
+      }
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const progress = maxScroll === 0 ? 0 : Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      const vehicleWidth = scrollVanVehicle.getBoundingClientRect().width;
+      const maxX = Math.max(inset, window.innerWidth - vehicleWidth - inset);
+      const x = inset + (maxX - inset) * progress;
+      scrollVanVehicle.style.setProperty('--scroll-x', x.toFixed(2) + 'px');
+      scrollVan.dataset.scrollProgress = progress.toFixed(3);
+    };
+    const scheduleScrollVan = () => {
+      if (scrollVanFrame) return;
+      scrollVanFrame = window.requestAnimationFrame(updateScrollVan);
+    };
+    window.addEventListener('scroll', scheduleScrollVan, {passive:true});
+    window.addEventListener('resize', scheduleScrollVan, {passive:true});
+    window.addEventListener('load', scheduleScrollVan, {once:true});
+    if (typeof reducedMotion.addEventListener === 'function') {
+      reducedMotion.addEventListener('change', scheduleScrollVan);
+    }
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(scheduleScrollVan).observe(document.documentElement);
+    }
+    updateScrollVan();
+  }
   changeType('kozijn',false);
 })();
