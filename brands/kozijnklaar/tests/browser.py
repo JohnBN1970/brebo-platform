@@ -42,8 +42,29 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', lambda r: external.append(r.url) if not r.url.startswith(('data:','about:','blob:')) else None)
     render(page)
-    assert page.title().startswith('Kozijn Klaar')
+    assert page.title() == 'Kozijn Klaar | Klik. Klak. Klaar.'
+    assert ' '.join(page.locator('.hero h1').inner_text().split()) == 'Klik. Klak. Klaar.'
+    assert page.locator('.header .brand-name small').inner_text() == 'KLIK. KLAK. KLAAR.'
+    assert page.locator('.footer-brand .brand-name small').inner_text() == 'KLIK. KLAK. KLAAR.'
+    assert page.locator('.brand-panel p').inner_text() == 'Klik. Klak. Klaar.'
+    assert page.locator('.quick-grid strong').all_inner_texts() == ['Klik', 'Klak', 'Klaar']
+    assert page.locator('.quick-grid small').all_inner_texts() == ['Kies je kozijn online', 'Laat je kozijn plaatsen', 'Geniet van het resultaat']
     assert page.locator('#preview-area').inner_text() == '2,10 m²'
+    def geometry():
+        return page.locator('[data-frame-outline]').evaluate("e => [Number(e.getAttribute('width')), Number(e.getAttribute('height'))]")
+    initial = geometry()
+    assert initial == [75, 70]
+    page.locator('#width').fill('3000')
+    page.locator('#height').fill('2800')
+    assert geometry() == [150, 140]
+    assert page.locator('[data-scale-bar]').evaluate("e => Number(e.getAttribute('x2'))-Number(e.getAttribute('x1'))") == 50
+    page.locator('#scale-mode').select_option('detail')
+    assert geometry() != [150, 140]
+    assert page.locator('[data-scale-bar]').count() == 0
+    page.locator('#scale-mode').select_option('fixed')
+    assert geometry() == [150, 140]
+    page.locator('#width').fill('1500')
+    page.locator('#height').fill('1400')
     assert page.locator('.hero-visual img').evaluate('e=>e.naturalWidth')>0
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.screenshot(path=str(output / 'kozijn-klaar-desktop.png'),full_page=True, animations='disabled')
@@ -61,6 +82,26 @@ with sync_playwright() as p:
     page.locator('#config-form button[type="submit"]').click()
     assert page.locator('#aanvraag').is_visible()
     assert 'Drie delen' in page.locator('#request-summary').inner_text()
+    assert page.locator('#benefit-points').inner_text() == '0 / 100 punten'
+    assert page.locator('#benefit-discount').inner_text() == '0%'
+    assert page.locator('#benefit-answered').inner_text() == '0 van 5 vragen beantwoord.'
+    def answer(name,value):
+        page.locator('input[name="benefit_'+name+'"][value="'+value+'"] + span').click()
+    answer('dimensions','yes')
+    answer('photos','no')
+    answer('flexible','unknown')
+    assert page.locator('#benefit-points').inner_text() == '20 / 100 punten'
+    assert page.locator('#benefit-discount').inner_text() == '1%'
+    assert page.locator('#benefit-answered').inner_text() == '3 van 5 vragen beantwoord.'
+    answer('dimensions','no')
+    assert page.locator('#benefit-discount').inner_text() == '0%'
+    for name in ['dimensions','photos','combined','flexible','clear']:
+        answer(name,'yes')
+    assert page.locator('#benefit-points').inner_text() == '100 / 100 punten'
+    assert page.locator('#benefit-discount').inner_text() == '5%'
+    page.locator('#benefit-reset').click()
+    assert page.locator('#benefit-discount').inner_text() == '0%'
+    assert page.locator('#benefit-answered').inner_text() == '0 van 5 vragen beantwoord.'
     page.locator('[name=notes]').fill('Fictieve test')
     # Browser policy may deny local file downloads. Inspect the actual generated Blob and filename.
     page.evaluate('''() => {
@@ -99,6 +140,8 @@ with sync_playwright() as p:
     assert mobile.locator('#preview-title').inner_text().startswith('Raam')
     mobile.locator('#config-form button[type="submit"]').click()
     assert mobile.locator('#aanvraag').is_visible()
+    mobile.locator('input[name="benefit_dimensions"][value="yes"] + span').click()
+    assert mobile.locator('#benefit-discount').inner_text() == '1%'
     assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
     print('MOBILE: NAVIGATION / NO OVERFLOW / CONFIGURATOR / SUMMARY PASS')
     browser.close()
