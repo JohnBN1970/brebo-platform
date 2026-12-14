@@ -38,7 +38,8 @@ jobs:
           test -z "$(find public -type l -print -quit)"
           sha256sum --strict -c SHA256SUMS
           bash -n install-test.sh
-          python -m unittest discover -s tests -p test_gateway.py
+          bash -n deploy/connect-test.sh
+          python -m unittest discover -s tests -p 'test_*.py'
       - name: Install browser test dependencies
         run: |
           python -m pip install playwright==1.51.0 beautifulsoup4==4.13.4
@@ -103,6 +104,13 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > "$temp/known_hosts"
           chmod 600 "$temp/key" "$temp/known_hosts"
           tar --format=ustar -cf "$temp/release.tar" SHA256SUMS public/index.html public/privacy.html public/assets/site.css public/assets/site.js public/assets/logo.webp public/assets/bedrijfsgebouw.webp
-          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile="$temp/known_hosts" -i "$temp/key" -p "$SSH_PORT" kozijnklaar_deploy@test.kozijnthuis.nl "kozijnklaar-deploy $EXACT_SHA" < "$temp/release.tar" > "$temp/result" 2> "$temp/error" || { echo 'KOZIJNKLAAR_TEST_GATEWAY=BLOCKED'; exit 1; }
+          rc=0
+          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile="$temp/known_hosts" -i "$temp/key" -p "$SSH_PORT" kozijnklaar_deploy@test.kozijnthuis.nl "kozijnklaar-deploy $EXACT_SHA" < "$temp/release.tar" > "$temp/result" 2> "$temp/error" || rc=$?
+          if (( rc != 0 )); then
+            echo "KOZIJNKLAAR_SSH_EXIT=$rc"
+            python deploy/classify-ssh-error.py "$temp/error"
+            echo 'KOZIJNKLAAR_TEST_GATEWAY=BLOCKED'
+            exit 1
+          fi
           grep -Fxq "KOZIJNKLAAR_TEST_DEPLOY_OK=$EXACT_SHA" "$temp/result"
           echo "KOZIJNKLAAR_TEST_DEPLOY_OK=$EXACT_SHA"
