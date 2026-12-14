@@ -320,6 +320,47 @@
   $('#edit-config').addEventListener('click',()=>{
     if(snapshot) editDesign(snapshot.id);
   });
+  // Illustrative only: no commercial or server-authoritative discount calculation.
+  const benefitQuestions = [
+    ['benefit_dimensions', "Heb je globale maten van de kozijnen beschikbaar?"],
+    ['benefit_photos', "Heb je foto's van de bestaande situatie beschikbaar?"],
+    ['benefit_combined', "Kunnen de gekozen kozijnen in één werkfase worden geplaatst?"],
+    ['benefit_flexible', "Ben je flexibel in het kiezen van een montageperiode?"],
+    ['benefit_clear', "Kun je de binnenruimte rond de kozijnen vrijmaken voor montage?"]
+  ];
+  const benefitForm = $('#request-form');
+  const benefitAnswers = {yes:'Ja',no:'Nee',unknown:'Weet ik nog niet'};
+  function readBenefit() {
+    const data=new FormData(benefitForm);
+    const answers=benefitQuestions.map(([name,label])=>{
+      const raw=data.get(name);
+      const value=typeof raw==='string' && Object.hasOwn(benefitAnswers,raw)?raw:null;
+      return {label,value};
+    });
+    const yes=answers.filter(a=>a.value==='yes').length;
+    return {answers,answered:answers.filter(a=>a.value!==null).length,points:yes*20,demoPercent:yes};
+  }
+  function renderBenefit() {
+    const result=readBenefit();
+    $('#benefit-points').textContent=String(result.points)+' / 100 punten';
+    $('#benefit-discount').textContent=String(result.demoPercent)+'%';
+    $('#benefit-progress').value=result.points;
+    $('#benefit-answered').textContent=String(result.answered)+' van '+String(benefitQuestions.length)+' vragen beantwoord.';
+  }
+  benefitForm.addEventListener('change',event=>{
+    if(event.target.name.startsWith('benefit_')) {
+      renderBenefit();
+      $('#request-status').textContent='';
+    }
+  });
+  $('#benefit-reset').addEventListener('click',()=>{
+    for(const [name] of benefitQuestions) {
+      benefitForm.querySelectorAll('input[name="'+name+'"]').forEach(el=>{el.checked=false;});
+    }
+    renderBenefit();
+    $('#request-status').textContent='';
+  });
+  renderBenefit();
   $('#request-form').addEventListener('submit',event=>{
     event.preventDefault();
     if(!project.length||!event.currentTarget.reportValidity())return;
@@ -331,6 +372,12 @@
     project.forEach((c,index)=>{
       content.push('ONTWERP '+String(index+1),...rows(c).map(([k,v])=>k+': '+v),'');
     });
+    const benefit=readBenefit();
+    content.push('KLIKVOORDEEL — UITSLUITEND TEST', 'Vragenlijstversie: klikvoordeel-demo-v1',
+      ...benefit.answers.map(a=>a.label+' '+(a.value===null?'Niet beantwoord':benefitAnswers[a.value])),
+      'Voorbereidingsscore: '+String(benefit.points)+' / 100 punten',
+      'Voorbeeldkorting (geen toegekende korting): '+String(benefit.demoPercent)+'%',
+      'Geen recht op korting. Definitieve beoordeling en regels in CompanyControl vereist.','');
     content.push('Situatie: '+String(d.get('situation')),'Toelichting: '+(note||'Geen'),'','Geen gegevens naar CompanyControl verstuurd.');
     const url=URL.createObjectURL(new Blob(['\ufeff',content.join('\r\n')],{type:'text/plain;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='kozijn-klaar-testaanvraag.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);

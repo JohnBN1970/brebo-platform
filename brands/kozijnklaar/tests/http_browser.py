@@ -56,6 +56,10 @@ try:
         assert page.locator("#project-list li").count() == 2
         assert "15,84 m²" in page.locator("#project-total").inner_text()
         page.locator("#review-project").click()
+        for name, value in [("dimensions", "yes"), ("photos", "unknown"), ("flexible", "yes"), ("clear", "no")]:
+            page.locator(f'input[name="benefit_{name}"][value="{value}"] + span').click()
+        assert page.locator("#benefit-points").inner_text() == "40 / 100 punten"
+        assert page.locator("#benefit-discount").inner_text() == "2%"
         with page.expect_download() as info:
             page.locator("#request-form button[type=submit]").click()
         download = info.value
@@ -71,6 +75,10 @@ try:
             assert "Totaal aantal elementen: 3" in contents
             assert "Indicatief totaaloppervlak: 15,84 m²" in contents
             assert "Geen gegevens naar CompanyControl verstuurd." in contents
+            assert "Voorbereidingsscore: 40 / 100 punten" in contents
+            assert "Voorbeeldkorting (geen toegekende korting): 2%" in contents
+            assert "Kunnen de gekozen kozijnen in één werkfase worden geplaatst? Niet beantwoord" in contents
+            assert "Geen recht op korting." in contents
         assert page.goto(origin + "/privacy.html").status == 200
         assert "Privacy" in page.title()
         assert not unexpected, unexpected

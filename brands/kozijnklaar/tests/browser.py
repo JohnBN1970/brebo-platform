@@ -82,6 +82,26 @@ with sync_playwright() as p:
     page.locator('#config-form button[type="submit"]').click()
     assert page.locator('#aanvraag').is_visible()
     assert 'Drie delen' in page.locator('#request-summary').inner_text()
+    assert page.locator('#benefit-points').inner_text() == '0 / 100 punten'
+    assert page.locator('#benefit-discount').inner_text() == '0%'
+    assert page.locator('#benefit-answered').inner_text() == '0 van 5 vragen beantwoord.'
+    def answer(name,value):
+        page.locator('input[name="benefit_'+name+'"][value="'+value+'"] + span').click()
+    answer('dimensions','yes')
+    answer('photos','no')
+    answer('flexible','unknown')
+    assert page.locator('#benefit-points').inner_text() == '20 / 100 punten'
+    assert page.locator('#benefit-discount').inner_text() == '1%'
+    assert page.locator('#benefit-answered').inner_text() == '3 van 5 vragen beantwoord.'
+    answer('dimensions','no')
+    assert page.locator('#benefit-discount').inner_text() == '0%'
+    for name in ['dimensions','photos','combined','flexible','clear']:
+        answer(name,'yes')
+    assert page.locator('#benefit-points').inner_text() == '100 / 100 punten'
+    assert page.locator('#benefit-discount').inner_text() == '5%'
+    page.locator('#benefit-reset').click()
+    assert page.locator('#benefit-discount').inner_text() == '0%'
+    assert page.locator('#benefit-answered').inner_text() == '0 van 5 vragen beantwoord.'
     page.locator('[name=notes]').fill('Fictieve test')
     # Browser policy may deny local file downloads. Inspect the actual generated Blob and filename.
     page.evaluate('''() => {
@@ -120,6 +140,8 @@ with sync_playwright() as p:
     assert mobile.locator('#preview-title').inner_text().startswith('Raam')
     mobile.locator('#config-form button[type="submit"]').click()
     assert mobile.locator('#aanvraag').is_visible()
+    mobile.locator('input[name="benefit_dimensions"][value="yes"] + span').click()
+    assert mobile.locator('#benefit-discount').inner_text() == '1%'
     assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
     print('MOBILE: NAVIGATION / NO OVERFLOW / CONFIGURATOR / SUMMARY PASS')
     browser.close()
