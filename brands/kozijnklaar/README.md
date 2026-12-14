@@ -22,3 +22,6 @@ Geen prijsberekening, echte aanvraagverzending, contactgegevensverzameling, beta
 
 ## Configurator v1.1
 Vaste vergelijkingsschaal voor alle toegestane maten en producttypen (1 m = 50 SVG-eenheden; geen fysieke schermmaat of productietekening). De detailstand past de tekening automatisch in beeld. Bewaar maximaal 30 verschillende ontwerpen met per ontwerp een aantal en optionele fictieve ruimte; wijzig of verwijder items en download één samenvatting met hoeveelheden en indicatieve oppervlakten. De lijst bestaat alleen in paginageheugen; herladen sluit de lokale aanvraag. Geen echte persoonsgegevens, foto-upload, serveropslag of CompanyControl-verzending. De zes-file deploymentinventaris en de VPS-gateway blijven ongewijzigd.
+
+## Merkidentiteit
+De vaste slogan van Kozijn Klaar is **Klik. Klak. Klaar.** (vastgesteld 14 december 2026). Gebruik deze in de hero, merkregel, footer en paginatitel. Het originele logo en de toekomstvisualisatie blijven ongewijzigd.

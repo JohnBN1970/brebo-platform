@@ -42,7 +42,11 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', lambda r: external.append(r.url) if not r.url.startswith(('data:','about:','blob:')) else None)
     render(page)
-    assert page.title().startswith('Kozijn Klaar')
+    assert page.title() == 'Kozijn Klaar | Klik. Klak. Klaar.'
+    assert ' '.join(page.locator('.hero h1').inner_text().split()) == 'Klik. Klak. Klaar.'
+    assert page.locator('.header .brand-name small').inner_text() == 'KLIK. KLAK. KLAAR.'
+    assert page.locator('.footer-brand .brand-name small').inner_text() == 'KLIK. KLAK. KLAAR.'
+    assert page.locator('.brand-panel p').inner_text() == 'Klik. Klak. Klaar.'
     assert page.locator('#preview-area').inner_text() == '2,10 m²'
     def geometry():
         return page.locator('[data-frame-outline]').evaluate("e => [Number(e.getAttribute('width')), Number(e.getAttribute('height'))]")
