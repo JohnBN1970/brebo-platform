@@ -1,0 +1,28 @@
+name: Deployment separation contract
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Verify PHP gateway and rejection cases
+        run: |
+          php -l scripts/deployment/dev-platform-gateway.php
+          php scripts/deployment/test-dev-platform-gateway.php
+      - name: Verify workflow isolation
+        run: |
+          python -m pip install --quiet PyYAML==6.0.2
+          python scripts/deployment/test-workflow-separation.py

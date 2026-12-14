@@ -1,20 +1,16 @@
 name: BREBO Project node diagnostic
 
+# Historical production commands retained for review; not a release route.
+# Intentionally disabled until the separate production release gate is accepted.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - develop
-    paths:
-      - '.github/workflows/project-node-diagnostic.yml'
-      - 'modules/custom/brebo_projects/**'
-      - 'modules/custom/brebo_projects_demo/**'
 
 permissions:
   contents: read
 
 jobs:
   inspect:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

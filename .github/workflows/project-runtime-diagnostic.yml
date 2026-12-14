@@ -1,21 +1,16 @@
 name: BREBO Project runtime diagnostic
 
+# Historical production commands retained for review; not a release route.
+# Intentionally disabled until the separate production release gate is accepted.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - develop
-    paths:
-      - 'modules/custom/brebo_projects/**'
-      - 'modules/custom/brebo_projects_demo/**'
-      - '.github/workflows/project-runtime-diagnostic.yml'
-      - '.github/workflows/website-deploy.yml'
 
 permissions:
   contents: read
 
 jobs:
   inspect:
+    if: ${{ false }}
     name: Inspect live project runtime
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -1,0 +1,79 @@
+name: BREBO dev-platform deploy
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Read-only plan or deploy to the verified dev-platform
+        required: true
+        type: choice
+        default: plan
+        options: [plan, deploy]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brebo-dev-platform-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Until an isolated gateway is provisioned, develop pushes do not contact any host.
+    if: github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || vars.BREBO_DEV_DEPLOY_ENABLED == 'true')
+    environment: dev-platform
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DEV_SSH_HOST: ${{ vars.BREBO_DEV_SSH_HOST }}
+      DEV_SSH_PORT: ${{ vars.BREBO_DEV_SSH_PORT }}
+      DEV_SSH_USER: ${{ vars.BREBO_DEV_SSH_USER }}
+      DEV_SITE_HOST: ${{ vars.BREBO_DEV_SITE_HOST }}
+      DEV_SSH_KEY: ${{ secrets.BREBO_DEV_DEPLOY_SSH_KEY }}
+      DEV_KNOWN_HOSTS: ${{ secrets.BREBO_DEV_SSH_KNOWN_HOSTS }}
+      DEV_ENABLED: ${{ vars.BREBO_DEV_DEPLOY_ENABLED }}
+      REQUESTED_MODE: ${{ inputs.mode }}
+      EVENT_NAME: ${{ github.event_name }}
+      EXACT_SHA: ${{ github.sha }}
+    steps:
+      - name: Validate isolated deployment settings and invoke restricted gateway
+        shell: bash
+        run: |
+          set -euo pipefail
+          mode="$REQUESTED_MODE"
+          if [[ "$EVENT_NAME" == push ]]; then mode=deploy; fi
+          [[ "$mode" == plan || "$mode" == deploy ]]
+          if [[ "$mode" == deploy && "$DEV_ENABLED" != true ]]; then
+            echo 'DEV_DEPLOY=DISABLED'; exit 1
+          fi
+          [[ "$EXACT_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$DEV_SITE_HOST" =~ ^dev-platform\.[a-z0-9.-]+$ ]]
+          [[ "$DEV_SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
+          [[ "$DEV_SSH_PORT" =~ ^[0-9]{1,5}$ ]] && (( 10#$DEV_SSH_PORT >= 1 && 10#$DEV_SSH_PORT <= 65535 ))
+          [[ "$DEV_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ && "$DEV_SSH_USER" != root && "$DEV_SSH_USER" != u213420663 ]]
+          [[ "$DEV_SSH_HOST" != brebobv.nl && "$DEV_SSH_HOST" != www.brebobv.nl ]]
+          [[ -n "$DEV_SSH_KEY" && -n "$DEV_KNOWN_HOSTS" ]]
+          temp="$(mktemp -d)"
+          trap 'rm -rf -- "$temp"' EXIT
+          chmod 700 "$temp"
+          printf '%s\n' "$DEV_SSH_KEY" > "$temp/key"
+          printf '%s\n' "$DEV_KNOWN_HOSTS" > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          # The dedicated authorized_keys entry must force the installed, reviewed
+          # dev-only gateway. No SSH command, remote path or credential is taken from a PR.
+          printf '%s %s %s\n' "$mode" "$EXACT_SHA" "$DEV_SITE_HOST" | \
+            ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+              -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null \
+              -o UserKnownHostsFile="$temp/known_hosts" -i "$temp/key" \
+              -p "$DEV_SSH_PORT" "$DEV_SSH_USER@$DEV_SSH_HOST" brebo-dev-platform-deploy \
+              > "$temp/result" 2> "$temp/remote-error" || { echo 'DEV_GATEWAY=BLOCKED'; exit 1; }
+          # Never echo remote stderr/stdout that could contain configuration data.
+          if [[ "$mode" == plan ]]; then
+            grep -Fxq "DEV_PLATFORM_PLAN_OK=$EXACT_SHA" "$temp/result"
+            echo "DEV_PLATFORM_PLAN_OK=$EXACT_SHA"
+          else
+            grep -Fxq "DEV_PLATFORM_DEPLOY_OK=$EXACT_SHA" "$temp/result"
+            echo "DEV_PLATFORM_DEPLOY_OK=$EXACT_SHA"
+          fi
