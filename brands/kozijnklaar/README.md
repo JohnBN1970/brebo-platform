@@ -33,3 +33,7 @@ Vijf optionele voorbereidingsvragen (globale maten, foto's beschikbaar, gecombin
 
 ## Testuitrol via outbound pull
 Website-CI verifieert uitsluitend de release. De VPS haalt goedgekeurde actuele develop-bronbestanden via HTTPS op en gebruikt lokaal dezelfde beperkte gateway. Zie [deploy/README.md](deploy/README.md). De timer vereist afzonderlijke eenmalige, hash-gepinde installatie; CI alleen bewijst geen publicatie.
+
+
+## Scrollbusje — scrollgestuurde merkanimatie
+Onderaan het scherm rijdt een compact zwart Kozijn Klaar-busje horizontaal mee met de verticale pagina-scroll. De positie wordt rechtstreeks uit de scrollvoortgang berekend: bovenaan links, onderaan rechts; er is geen zelfstandige timer of automatische loop. De animatie schaalt op mobiel, neemt geen muis-/touchbediening over en respecteert `prefers-reduced-motion` door het busje stil te laten staan. Het busje is een decoratief inline SVG-element; de bestaande zes-bestanden-release-inventaris blijft gelijk.

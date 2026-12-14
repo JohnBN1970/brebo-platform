@@ -42,6 +42,21 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', lambda r: external.append(r.url) if not r.url.startswith(('data:','about:','blob:')) else None)
     render(page)
+    van = page.locator('#scroll-van-vehicle')
+    assert van.count() == 1
+    assert page.locator('#scroll-van').evaluate("e => getComputedStyle(e).position") == 'fixed'
+    assert page.locator('#scroll-van').evaluate("e => getComputedStyle(e).pointerEvents") == 'none'
+    page.evaluate('window.scrollTo(0, 0)')
+    page.wait_for_timeout(60)
+    van_start = van.bounding_box()['x']
+    page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+    page.wait_for_timeout(100)
+    van_end_box = van.bounding_box()
+    assert van_end_box['x'] > van_start + 500
+    assert van_end_box['x'] + van_end_box['width'] <= 1440
+    assert page.locator('#scroll-van').get_attribute('data-scroll-progress') == '1.000'
+    page.evaluate('window.scrollTo(0, 0)')
+    page.wait_for_timeout(60)
     assert page.title() == 'Kozijn Klaar | Klik. Klak. Klaar.'
     assert ' '.join(page.locator('.hero h1').inner_text().split()) == 'Klik. Klak. Klaar.'
     assert page.locator('.header .brand-name small').inner_text() == 'KLIK. KLAK. KLAAR.'
@@ -122,6 +137,14 @@ with sync_playwright() as p:
     page.locator('#layout').select_option('half')
     assert page.locator('#drawing rect').count()>2
     page.screenshot(path=str(output / 'kozijn-klaar-configurator.png'),animations='disabled')
+    reduced=browser.new_page(viewport={'width':900,'height':700},reduced_motion='reduce')
+    render(reduced)
+    reduced_van=reduced.locator('#scroll-van-vehicle')
+    reduced_start=reduced_van.bounding_box()['x']
+    reduced.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+    reduced.wait_for_timeout(80)
+    assert abs(reduced_van.bounding_box()['x']-reduced_start) < 1
+    reduced.close()
     privacy=browser.new_page(viewport={'width':1200,'height':800})
     render(privacy,'privacy.html')
     assert 'Privacy' in privacy.title()
@@ -130,6 +153,17 @@ with sync_playwright() as p:
     print('DESKTOP: PAGE / IMAGES / CONFIGURATOR / VALIDATION / SUMMARY BLOB / PRIVACY / NO NETWORK SEND PASS')
     mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1)
     render(mobile)
+    mobile_van=mobile.locator('#scroll-van-vehicle')
+    mobile.evaluate('window.scrollTo(0, 0)')
+    mobile.wait_for_timeout(60)
+    mobile_van_start=mobile_van.bounding_box()['x']
+    mobile.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+    mobile.wait_for_timeout(100)
+    mobile_van_end=mobile_van.bounding_box()
+    assert mobile_van_end['x'] > mobile_van_start + 100
+    assert mobile_van_end['x'] + mobile_van_end['width'] <= 390
+    mobile.evaluate('window.scrollTo(0, 0)')
+    mobile.wait_for_timeout(60)
     assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
     mobile.screenshot(path=str(output / 'kozijn-klaar-mobiel.png'),full_page=True,animations='disabled')
     mobile.locator('.menu-toggle').click()
