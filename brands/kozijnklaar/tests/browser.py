@@ -47,6 +47,8 @@ with sync_playwright() as p:
     assert page.locator('.header .brand-name small').inner_text() == 'KLIK. KLAK. KLAAR.'
     assert page.locator('.footer-brand .brand-name small').inner_text() == 'KLIK. KLAK. KLAAR.'
     assert page.locator('.brand-panel p').inner_text() == 'Klik. Klak. Klaar.'
+    assert page.locator('.quick-grid strong').all_inner_texts() == ['Klik', 'Klak', 'Klaar']
+    assert page.locator('.quick-grid small').all_inner_texts() == ['Kies je kozijn online', 'Laat je kozijn plaatsen', 'Geniet van het resultaat']
     assert page.locator('#preview-area').inner_text() == '2,10 m²'
     def geometry():
         return page.locator('[data-frame-outline]').evaluate("e => [Number(e.getAttribute('width')), Number(e.getAttribute('height'))]")

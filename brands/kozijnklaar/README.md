@@ -25,3 +25,5 @@ Vaste vergelijkingsschaal voor alle toegestane maten en producttypen (1 m = 50 S
 
 ## Merkidentiteit
 De vaste slogan van Kozijn Klaar is **Klik. Klak. Klaar.** (vastgesteld 14 december 2026). Gebruik deze in de hero, merkregel, footer en paginatitel. Het originele logo en de toekomstvisualisatie blijven ongewijzigd.
+
+De slogan verwoordt de klantreis: **Klik** = het gewenste kozijn online aanklikken en samenstellen; **Klak** = het kozijn laten plaatsen na advies, maatcontrole en akkoord; **Klaar** = genieten van het afgeronde resultaat. Het is geen belofte van een specifiek kliksysteem, instant bestelling of gegarandeerde plaatsingsduur.
