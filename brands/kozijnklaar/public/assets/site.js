@@ -395,6 +395,7 @@
       if (reducedMotion.matches) {
         scrollVanVehicle.style.setProperty('--scroll-x', inset + 'px');
         scrollVan.dataset.scrollProgress = '0.000';
+        scrollVan.classList.remove('is-driving');
         return;
       }
       const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -404,6 +405,7 @@
       const x = inset + (maxX - inset) * progress;
       scrollVanVehicle.style.setProperty('--scroll-x', x.toFixed(2) + 'px');
       scrollVan.dataset.scrollProgress = progress.toFixed(3);
+      scrollVan.classList.toggle('is-driving', progress > 0.015);
     };
     const scheduleScrollVan = () => {
       if (scrollVanFrame) return;
