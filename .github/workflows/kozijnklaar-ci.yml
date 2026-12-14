@@ -1,0 +1,61 @@
+name: Kozijn Klaar website CI
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'brands/kozijnklaar/**'
+      - '.github/workflows/kozijnklaar-ci.yml'
+  push:
+    branches: [develop]
+    paths:
+      - 'brands/kozijnklaar/**'
+      - '.github/workflows/kozijnklaar-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: brands/kozijnklaar
+    env:
+      KOZIJN_TEST_OUTPUT: test-output
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate release inventory and source hashes
+        run: |
+          set -euo pipefail
+          test "$(find public -type f | wc -l)" -eq 6
+          test -z "$(find public -type l -print -quit)"
+          sha256sum --strict -c SHA256SUMS
+          bash -n install-test.sh
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.51.0 beautifulsoup4==4.13.4
+          python -m playwright install --with-deps chromium
+      - name: Desktop and mobile configurator regression
+        run: python tests/browser.py
+      - name: HTTP browser and actual local download
+        run: python tests/http_browser.py
+      - name: Preserve test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kozijnklaar-browser-evidence
+          path: brands/kozijnklaar/test-output/
+          if-no-files-found: warn
+      - name: Preserve verified test release
+        uses: actions/upload-artifact@v4
+        with:
+          name: kozijnklaar-website-test-${{ github.sha }}
+          path: |
+            brands/kozijnklaar/public/
+            brands/kozijnklaar/SHA256SUMS
+          if-no-files-found: error

@@ -1,0 +1,104 @@
+"""Offline rendering and interaction checks; no live network or test data transmission.
+Requires Python BeautifulSoup, Playwright and Chromium.
+Uses inlined assets for rendering when browser network access is restricted.
+"""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from bs4 import BeautifulSoup
+import base64, mimetypes, shutil, os
+
+output = Path(os.environ.get('KOZIJN_TEST_OUTPUT', 'test-output'))
+output.mkdir(parents=True, exist_ok=True)
+
+root = Path(__file__).resolve().parents[1] / 'public'
+
+def render(page, name='index.html'):
+    soup=BeautifulSoup((root/name).read_text(encoding='utf-8'), 'html.parser')
+    for link in soup.select('link[rel=stylesheet]'):
+        style=soup.new_tag('style'); style.string=(root/link['href']).read_text(); link.replace_with(style)
+    for link in soup.select('link[rel=icon]'):
+        link.decompose()
+    for img in soup.select('img[src]'):
+        path=root/img['src']; img['src']=f'data:{mimetypes.guess_type(path)[0]};base64,{base64.b64encode(path.read_bytes()).decode()}'
+    scripts=[]
+    for script in soup.select('script[src]'):
+        scripts.append((root/script['src']).read_text()); script.decompose()
+    page.set_content(str(soup),wait_until='load')
+    for script in scripts: page.add_script_tag(content=script)
+    page.evaluate('''() => {
+      document.addEventListener('click', e => {
+        const a = e.target.closest('a');
+        if (a && a.getAttribute('href')?.startsWith('#')) {
+          e.preventDefault();
+          document.querySelector(a.getAttribute('href'))?.scrollIntoView();
+        }
+      });
+    }''')
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox'])
+    page = browser.new_page(viewport={'width':1440,'height':1000})
+    errors, external = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('request', lambda r: external.append(r.url) if not r.url.startswith(('data:','about:','blob:')) else None)
+    render(page)
+    assert page.title().startswith('Kozijn Klaar')
+    assert page.locator('#preview-area').inner_text() == '2,10 m²'
+    assert page.locator('.hero-visual img').evaluate('e=>e.naturalWidth')>0
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.screenshot(path=str(output / 'kozijn-klaar-desktop.png'),full_page=True, animations='disabled')
+    page.locator('[data-product="schuifpui"]').click()
+    assert page.locator('#width').input_value() == '2800'
+    assert page.locator('#height').input_value() == '2200'
+    page.locator('#width').fill('3000')
+    assert page.locator('#preview-area').inner_text() == '6,60 m²'
+    page.locator('#layout').select_option('slide3')
+    page.locator('.swatches label').filter(has_text='Zwart').click()
+    assert page.locator('#preview-title').inner_text() == 'Schuifpui · Zwart'
+    page.locator('#width').fill('0')
+    assert page.locator('#preview-area').inner_text()=='—'
+    page.locator('#width').fill('3000')
+    page.locator('#config-form button[type="submit"]').click()
+    assert page.locator('#aanvraag').is_visible()
+    assert 'Drie delen' in page.locator('#request-summary').inner_text()
+    page.locator('[name=notes]').fill('Fictieve test')
+    # Browser policy may deny local file downloads. Inspect the actual generated Blob and filename.
+    page.evaluate('''() => {
+      const original=URL.createObjectURL;
+      URL.createObjectURL = blob => { blob.text().then(x=>window.__downloadText=x); return original.call(URL,blob); };
+      const click=HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click=function(){if(this.download){window.__downloadName=this.download;return;}return click.call(this);};
+    }''')
+    page.locator('#request-form button[type="submit"]').click()
+    page.wait_for_function('window.__downloadText')
+    result=page.evaluate('window.__downloadText')
+    assert '3000 × 2200 mm' in result and 'Geen gegevens naar CompanyControl verstuurd.' in result
+    assert page.evaluate('window.__downloadName')=='kozijn-klaar-testaanvraag.txt'
+    page.locator('#edit-config').click()
+    assert not page.locator('#aanvraag').is_visible()
+    page.locator('[data-product="deur"]').click()
+    assert page.locator('#layout').input_value()=='panel'
+    page.locator('#layout').select_option('half')
+    assert page.locator('#drawing rect').count()>2
+    page.screenshot(path=str(output / 'kozijn-klaar-configurator.png'),animations='disabled')
+    privacy=browser.new_page(viewport={'width':1200,'height':800})
+    render(privacy,'privacy.html')
+    assert 'Privacy' in privacy.title()
+    assert not errors,errors
+    assert not external,external
+    print('DESKTOP: PAGE / IMAGES / CONFIGURATOR / VALIDATION / SUMMARY BLOB / PRIVACY / NO NETWORK SEND PASS')
+    mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1)
+    render(mobile)
+    assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    mobile.screenshot(path=str(output / 'kozijn-klaar-mobiel.png'),full_page=True,animations='disabled')
+    mobile.locator('.menu-toggle').click()
+    assert mobile.locator('#main-nav').is_visible()
+    mobile.locator('#main-nav a[href="#producten"]').click()
+    assert not mobile.locator('#main-nav').is_visible()
+    mobile.locator('[data-product="raam"]').click()
+    assert mobile.locator('#preview-title').inner_text().startswith('Raam')
+    mobile.locator('#config-form button[type="submit"]').click()
+    assert mobile.locator('#aanvraag').is_visible()
+    assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    print('MOBILE: NAVIGATION / NO OVERFLOW / CONFIGURATOR / SUMMARY PASS')
+    browser.close()
