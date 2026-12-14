@@ -58,38 +58,31 @@ for guard in [
 require("StrictHostKeyChecking=accept-new" not in source, "Dev cannot trust new SSH keys automatically")
 
 
-# This one brand has a separate static test-only forced-command gateway.
+# Kozijn Klaar now pulls only verified static test releases from the VPS.
 kk_path = workflows / "kozijnklaar-ci.yml"
 kk = parse(kk_path)
 require(set(kk["on"]) == {"pull_request", "push", "workflow_dispatch"}, "Unexpected Kozijn Klaar trigger")
 require(kk["on"]["push"]["branches"] == ["develop"], "Brand push only on develop")
 require(kk["on"]["pull_request"]["branches"] == ["develop"], "Brand PR only on develop")
-require(set(kk["jobs"]) == {"verify", "deploy-test"}, "Unexpected brand job")
-kk_job = kk["jobs"]["deploy-test"]
-require(kk_job["needs"] == "verify", "Brand deploy requires successful CI")
-require(kk_job["environment"] == "kozijnklaar-test", "Brand-only environment")
-require(kk_job["if"] == "github.repository == 'JohnBN1970/brebo-platform' && github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.KOZIJNKLAAR_TEST_DEPLOY_ENABLED == 'true'", "Brand deploy gate changed")
-require(kk_job["concurrency"]["group"] == "kozijnklaar-test-deployment", "Brand release serialization")
-kk_steps = kk_job["steps"]
-require(len(kk_steps) == 2 and kk_steps[0]["uses"] == "actions/checkout@v4", "Brand deployment steps changed")
-require(kk_steps[0]["with"]["ref"] == "${{ github.sha }}" and kk_steps[0]["with"]["persist-credentials"] == "false", "Exact source without persistent credentials")
-kk_env = kk_steps[1]["env"]
-require(kk_env["SSH_KEY"] == "${{ secrets.KOZIJNKLAAR_TEST_DEPLOY_KEY }}", "Brand deploy key")
-require(kk_env["KNOWN_HOSTS"] == "${{ secrets.KOZIJNKLAAR_TEST_KNOWN_HOSTS }}", "Brand host key")
-require(kk_env["EXACT_SHA"] == "${{ github.sha }}", "Exact brand commit")
+require(set(kk["jobs"]) == {"verify"}, "Brand must have verify-only CI")
+require(kk["permissions"] == {"contents": "read"}, "Brand CI cannot write")
 kk_source = kk_path.read_text(encoding="utf-8")
-kk_remote = re.findall(r"(?m)^\s*(?:sudo\s+)?(?:ssh|scp|sftp|rsync)\s[^\n]*", kk_source)
-require(len(kk_remote) == 1, "Exactly one brand remote command")
-for marker in ['kozijnklaar_deploy@test.kozijnthuis.nl', '"kozijnklaar-deploy $EXACT_SHA"',
-               'StrictHostKeyChecking=yes', 'IdentitiesOnly=yes',
-               'UserKnownHostsFile="$temp/known_hosts"', 'KOZIJNKLAAR_TEST_DEPLOY_OK=$EXACT_SHA']:
-    require(marker in kk_remote[0] or marker in kk_steps[1]["run"], "Missing brand guard: " + marker)
-require('gh api repos/JohnBN1970/brebo-platform/git/ref/heads/develop' in kk_steps[1]["run"], "Latest develop check")
-require('sha256sum --strict -c SHA256SUMS' in kk_steps[1]["run"], "Brand manifest verification")
-require("StrictHostKeyChecking=accept-new" not in kk_source, "Brand must pin host key")
-require(not re.search(r"secrets\s*\.\s*(?:DEPLOY_SSH_KEY|BREBO_DEV_DEPLOY_SSH_KEY)\b", kk_source),
-        "Brand cannot use other deploy credentials")
+require("secrets." not in kk_source and "environment:" not in kk_source, "Brand CI must not receive deploy credentials")
+require("sha256sum --strict -c SHA256SUMS" in kk_source, "Brand manifest verification")
+require("python -m unittest discover" in kk_source and "python tests/browser.py" in kk_source
+        and "python tests/http_browser.py" in kk_source, "Brand regression gates")
 require("domains/brebobv.nl/public_html" not in kk_source, "Brand cannot target production")
+pull = (root / "brands/kozijnklaar/deploy/pull-test.py").read_text(encoding="utf-8")
+for guard in [
+    'REPO = "JohnBN1970/brebo-platform"', 'BRANCH = "develop"',
+    'BASE = Path("/srv/brebo/kozijnklaar/test")',
+    'ACCOUNT = "kozijnklaar_deploy"', 'SITE_WORKFLOW = (454120079,',
+    'BOUNDARY_WORKFLOW = (452169335,', 'and run.get("conclusion") == "success"',
+    'if head() != sha:', '"/usr/bin/python3", "-I", str(GATEWAY)',
+    'hashlib.sha256(content).hexdigest() == manifest[name]',
+    'KOZIJNKLAAR_TEST_DEPLOY_OK=', 'NoRedirect',
+]:
+    require(guard in pull, "Missing brand pull guard: " + guard)
 
 # The four archived jobs are the only exceptions allowed to retain the old
 # production SSH credential and known production filesystem target.
@@ -100,7 +93,7 @@ for path in sorted(workflows.glob("*.y*ml")):
     require(not re.search(r"secrets\s*\.\s*DEPLOY_SSH_KEY\b", text), f"Legacy SSH credential reachable in {path.name}")
     require("domains/brebobv.nl/public_html" not in text, f"Production path reachable in {path.name}")
     # Prevent a new direct SSH deployment path from bypassing the gateway.
-    require(path == kk_path or not re.search(r"(?m)^\s*(?:sudo\s+)?(?:ssh|scp|sftp|rsync)\s", text),
+    require(not re.search(r"(?m)^\s*(?:sudo\s+)?(?:ssh|scp|sftp|rsync)\s", text),
             f"Unreviewed remote transport in {path.name}")
     workflow = parse(path)
     if path.name == "europakozijn-address-smoke.yml":

@@ -30,3 +30,6 @@ De slogan verwoordt de klantreis: **Klik** = het gewenste kozijn online aanklikk
 
 ## Klikvoordeel v1.2 — voorstel, nog geen commerciële regeling
 Vijf optionele voorbereidingsvragen (globale maten, foto's beschikbaar, gecombineerde plaatsing, flexibele planning, binnenruimte vrijmaken). De demonstratie rekent per ja 20 punten en 1 procentpunt voorbeeldkorting, maximaal 100 punten / 5%. Nee, onbekend en niet ingevuld tellen nul. Eerlijk antwoorden en overslaan blijven mogelijk; geen upload, toestemming voor marketing, persoonsgegevens, gevaarlijke voorbereidende werkzaamheden of definitieve meetverantwoordelijkheid. De demo-antwoorden, versie en score komen uitsluitend in de lokale download. Werkelijke kortingsregels, grondslag, kostenbesparing, maximumbedrag, combinatieregels, margebewaking en menselijke controle worden later in CompanyControl goedgekeurd; de browser is niet prijsautoritatief. Dit is geen kortingsbelofte. De bestaande zes-file testdeployment blijft ongewijzigd.
+
+## Testuitrol via outbound pull
+Website-CI verifieert uitsluitend de release. De VPS haalt goedgekeurde actuele develop-bronbestanden via HTTPS op en gebruikt lokaal dezelfde beperkte gateway. Zie [deploy/README.md](deploy/README.md). De timer vereist afzonderlijke eenmalige, hash-gepinde installatie; CI alleen bewijst geen publicatie.
