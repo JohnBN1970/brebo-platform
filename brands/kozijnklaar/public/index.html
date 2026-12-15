@@ -67,7 +67,7 @@
           <div class="drawing-area"><svg id="window-preview" viewBox="0 0 440 340" role="img" aria-label="Schematische kozijnweergave"><g id="drawing"></g></svg></div>
           <p class="scale-caption" id="scale-caption">De maatbalk blijft gelijk: een groter kozijn wordt ook groter getekend.</p>
           <div class="preview-footer"><div><small>AFMETING</small><strong id="preview-size">1500 × 1400 mm</strong></div><div><small>INDICATIEVE OPPERVLAKTE</small><strong id="preview-area">2,10 m²</strong></div></div>
-          <p class="fineprint">Schematische weergave, niet voor productie of inmeting. Kleuren op scherm zijn indicatief. Er wordt nog geen prijs berekend.</p>
+          <section class="kk-quote-benefit" aria-live="polite"><h4>Prijs per kozijn</h4><p><strong id="kk-config-price">—</strong></p><p>Na Klikvoordeel: <strong id="kk-config-net">—</strong></p><small>Definitieve prijs en voordeel worden bij de offerte bevestigd.</small></section><p class="fineprint">Schematische weergave, niet voor productie of inmeting. Kleuren op scherm zijn indicatief.</p>
         </div>
       </div>
       <section id="project-panel" class="project-panel" aria-labelledby="project-title" hidden>
@@ -76,13 +76,13 @@
       </section>
       <section id="aanvraag" class="request-panel" aria-labelledby="request-title" hidden>
         <div class="request-top"><div><span class="step-label">STAP 2 / 2</span><h3 id="request-title" tabindex="-1">Jouw aanvraag voorbereiden</h3></div><button type="button" class="text-link" id="edit-config">← Ontwerp aanpassen</button></div>
-        <div class="request-grid"><div><h4>Geselecteerd ontwerp</h4><p class="fineprint" id="request-project-count"></p><dl id="request-summary"></dl></div><form id="request-form"><label>Situatie<select name="situation"><option value="Bestaande woning">Bestaande woning</option><option value="Nieuwbouw">Nieuwbouw</option><option value="Nog te bepalen">Nog te bepalen</option></select></label><section class="kk-quote-benefit" id="kk-quote-benefit-summary" hidden aria-live="polite"><h4>Jouw Klikvoordeel-demo</h4><p id="kk-quote-benefit-rate">Demo-voordeel: 0%</p><p id="kk-quote-benefit-euros">Vul een voorbeeldbedrag in om jouw demo-voordeel te zien.</p><p id="kk-quote-benefit-total"></p><small>Demonstratieberekening, geen productprijs of definitieve kortingsbelofte.</small></section><section id="benefit-questionnaire" class="benefit-panel" aria-labelledby="benefit-title">
-  <span class="step-label">KLIKVOORDEEL · TEST</span>
+        <div class="request-grid"><div><h4>Geselecteerd ontwerp</h4><p class="fineprint" id="request-project-count"></p><dl id="request-summary"></dl></div><form id="request-form"><label>Situatie<select name="situation"><option value="Bestaande woning">Bestaande woning</option><option value="Nieuwbouw">Nieuwbouw</option><option value="Nog te bepalen">Nog te bepalen</option></select></label><section class="kk-quote-benefit" id="kk-quote-benefit-summary" hidden aria-live="polite"><h4>Jouw Klikvoordeel</h4><p id="kk-quote-benefit-rate">Klikvoordeel: 0%</p><p id="kk-quote-benefit-euros">Stel een kozijn samen om jouw voordeel te zien.</p><p id="kk-quote-benefit-total"></p><small>Definitieve prijs en voordeel worden bij de offerte bevestigd.</small></section><section id="benefit-questionnaire" class="benefit-panel" aria-labelledby="benefit-title">
+  <span class="step-label">KLIKVOORDEEL</span>
   <h4 id="benefit-title">Verdien voordeel met jouw voorbereiding.</h4>
   <p>Een goede voorbereiding kan werk besparen. Beantwoord vijf korte vragen en ontdek je voorbereidingsscore. Overslaan mag; eerlijk antwoorden is belangrijker dan punten.</p>
   <div class="benefit-score">
     <div><small>JOUW SCORE</small><strong id="benefit-points">0 / 100 punten</strong></div>
-    <div><small>VOORBEELDKORTING · TEST</small><strong id="benefit-discount">0%</strong></div>
+    <div><small>JOUW VOORDEEL</small><strong id="benefit-discount">0%</strong></div>
     <progress id="benefit-progress" max="100" value="0" aria-label="Voorbereidingspunten"></progress>
     <p id="benefit-answered" role="status" aria-live="polite">0 van 5 vragen beantwoord.</p>
   </div>
@@ -105,24 +105,24 @@
   <dialog class="kk-benefit-dialog" id="kk-klikvoordeel-dialog" aria-labelledby="kk-benefit-title">
     <div class="kk-benefit-inner">
       <div class="kk-benefit-head">
-        <div><span class="kk-benefit-kicker">Kozijn Klaar · demonstratie</span><h2 id="kk-benefit-title">Ontdek jouw Klikvoordeel</h2></div>
+        <div><span class="kk-benefit-kicker">Kozijn Klaar</span><h2 id="kk-benefit-title">Ontdek jouw Klikvoordeel</h2></div>
         <button class="kk-benefit-close" type="button" id="kk-benefit-close" aria-label="Sluiten">×</button>
       </div>
-      <p class="kk-benefit-intro">Beantwoord vijf korte vragen. Elk positief antwoord telt in deze demonstratie voor 1% voordeel, tot maximaal 5%.</p>
+      <p class="kk-benefit-intro">Beantwoord vijf korte vragen. Elk positief antwoord telt voor 1% voordeel, tot maximaal 5%.</p>
       <div class="kk-benefit-demo">
-        <label for="kk-benefit-order-value">Voorbeeldbedrag van jouw project (€)</label>
-        <input id="kk-benefit-order-value" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="Vul een voorbeeldbedrag in">
-        <small>Alleen een rekenvoorbeeld. Dit is geen berekende productprijs of offerte.</small>
+        <label for="kk-benefit-order-value">Berekende prijs van jouw ontwerp of project (€)</label>
+        <input id="kk-benefit-order-value" readonly type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="Stel een kozijn samen">
+        <small>Definitieve prijs en voordeel worden bij de offerte bevestigd.</small>
       </div>
-      <div class="kk-benefit-live" aria-live="polite"><span>Jouw opgebouwde demo-voordeel</span><strong id="kk-benefit-live-rate">0%</strong></div>
-      <div class="kk-benefit-live-detail"><span id="kk-benefit-live-savings">Vul een voorbeeldbedrag in voor het voordeel in euro's.</span><strong id="kk-benefit-live-total"></strong></div>
+      <div class="kk-benefit-live" aria-live="polite"><span>Jouw opgebouwde voordeel</span><strong id="kk-benefit-live-rate">0%</strong></div>
+      <div class="kk-benefit-live-detail"><span id="kk-benefit-live-savings">Stel een kozijn samen om jouw voordeel te zien.</span><strong id="kk-benefit-live-total"></strong></div>
       <div class="kk-benefit-progress" aria-label="Voortgang"><span id="kk-benefit-progress"></span></div>
       <form id="kk-benefit-form" novalidate>
         <fieldset class="kk-benefit-question"><legend id="kk-benefit-question-title">Heb je globale maten van de kozijnen beschikbaar?</legend><div class="kk-benefit-options" id="kk-benefit-options"></div></fieldset>
         <div class="kk-benefit-actions"><button class="kk-benefit-back" id="kk-benefit-back" type="button" disabled>Vorige</button><span class="kk-benefit-count" id="kk-benefit-count">Vraag 1 van 5</span><button class="kk-benefit-next" id="kk-benefit-next" type="button" disabled>Volgende</button></div>
       </form>
       <section id="kk-benefit-finished" hidden aria-live="polite">
-        <div class="kk-benefit-result"><strong>Jouw Klikvoordeel-demo is berekend!</strong><p id="kk-benefit-result-copy"></p><div class="kk-benefit-result-grid"><div><small>Demo-korting</small><strong id="kk-benefit-result-rate">0%</strong></div><div><small>Voorbeeldbesparing</small><strong id="kk-benefit-result-euros">Vul bedrag in</strong></div><div class="kk-benefit-result-wide"><small>Voorbeeldbedrag na demo-korting</small><strong id="kk-benefit-result-total">—</strong></div></div><p class="kk-benefit-disclaimer">Demonstratieberekening: 1% per positief antwoord, maximaal 5%. Het ingevulde bedrag is uitsluitend een voorbeeldbedrag, geen productprijs of offerte. Definitieve prijzen en eventuele actievoorwaarden worden later vastgesteld.</p></div>
+        <div class="kk-benefit-result"><strong>Jouw Klikvoordeel is berekend!</strong><p id="kk-benefit-result-copy"></p><div class="kk-benefit-result-grid"><div><small>Klikvoordeel</small><strong id="kk-benefit-result-rate">0%</strong></div><div><small>Jouw voordeel</small><strong id="kk-benefit-result-euros">Nog geen prijs</strong></div><div class="kk-benefit-result-wide"><small>Prijs na Klikvoordeel</small><strong id="kk-benefit-result-total">—</strong></div></div><p class="kk-benefit-disclaimer">1% voordeel per positief antwoord, maximaal 5%. Definitieve prijs en voordeel worden bij de offerte bevestigd.</p></div>
         <button class="btn primary" type="button" id="kk-benefit-to-configurator">Verder met de configurator ↗</button>
         <button class="kk-benefit-back" type="button" id="kk-benefit-restart">Antwoorden aanpassen</button>
       </section>
