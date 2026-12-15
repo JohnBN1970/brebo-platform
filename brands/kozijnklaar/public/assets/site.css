@@ -131,3 +131,6 @@
 @media(min-width:851px){.header-inner,.strip-inner{width:calc(100% - 64px);max-width:none}.header-inner nav{margin-left:auto;margin-right:auto}.quick-grid{padding-block:27px}.quick-grid b{font-size:clamp(2rem,2.5vw,2.8rem)}.quick-grid strong{font-size:1.35rem}.quick-grid small{font-size:1rem}}
 @media(min-width:561px) and (max-width:850px){.quick-grid b{font-size:2rem}.quick-grid strong{font-size:1.2rem}.quick-grid small{font-size:.9rem}}
 @media(max-width:560px){.quick-grid b{font-size:1.65rem}.quick-grid strong{font-size:1rem}.quick-grid small{font-size:.76rem}.quick-grid{padding-block:20px}}
+
+/* Let the two-column hero use the desktop viewport, not the content max-width. */
+@media(min-width:851px){.hero .hero-grid{width:calc(100% - 64px);max-width:none;grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr);gap:clamp(28px,3vw,64px)}.hero-copy{min-width:0}.hero-visual{min-width:0}.hero p{max-width:680px}}
