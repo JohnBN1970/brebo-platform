@@ -44,6 +44,8 @@ with sync_playwright() as p:
     render(page)
     van = page.locator('#scroll-van-vehicle')
     assert van.count() == 1
+    assert page.locator('.scroll-van__parking').count() == 1
+    assert page.locator('.scroll-van__smoke i').count() == 3
     assert page.locator('#scroll-van').evaluate("e => getComputedStyle(e).position") == 'fixed'
     assert page.locator('#scroll-van').evaluate("e => getComputedStyle(e).pointerEvents") == 'none'
     page.evaluate('window.scrollTo(0, 0)')
@@ -54,6 +56,7 @@ with sync_playwright() as p:
     van_end_box = van.bounding_box()
     assert van_end_box['x'] > van_start + 500
     assert van_end_box['x'] + van_end_box['width'] <= 1440
+    assert page.locator('#scroll-van').evaluate("e => e.classList.contains('is-driving')")
     assert page.locator('#scroll-van').get_attribute('data-scroll-progress') == '1.000'
     page.evaluate('window.scrollTo(0, 0)')
     page.wait_for_timeout(60)
@@ -144,6 +147,7 @@ with sync_playwright() as p:
     reduced.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
     reduced.wait_for_timeout(80)
     assert abs(reduced_van.bounding_box()['x']-reduced_start) < 1
+    assert not reduced.locator('#scroll-van').evaluate("e => e.classList.contains('is-driving')")
     reduced.close()
     privacy=browser.new_page(viewport={'width':1200,'height':800})
     render(privacy,'privacy.html')
