@@ -129,11 +129,11 @@ with sync_playwright() as p:
             page.locator('#kk-benefit-next').click()
     page.locator('#kk-benefit-next').click()
     assert page.locator('#kk-benefit-result-rate').inner_text() == '5%'
-    assert page.locator('#kk-benefit-result-euros').inner_text().replace('\\xa0',' ') == '€ 50,00'
-    assert page.locator('#kk-benefit-result-total').inner_text().replace('\\xa0',' ') == '€ 950,00'
+    assert page.locator('#kk-benefit-result-euros').inner_text().replace('\xa0',' ') == '€ 50,00'
+    assert page.locator('#kk-benefit-result-total').inner_text().replace('\xa0',' ') == '€ 950,00'
     assert page.locator('#benefit-discount').inner_text() == '5%'
-    assert '€ 50,00' in page.locator('#kk-quote-benefit-summary').inner_text().replace('\\xa0',' ')
-    assert '€ 950,00' in page.locator('#kk-quote-benefit-summary').inner_text().replace('\\xa0',' ')
+    assert '€ 50,00' in page.locator('#kk-quote-benefit-summary').inner_text().replace('\xa0',' ')
+    assert '€ 950,00' in page.locator('#kk-quote-benefit-summary').inner_text().replace('\xa0',' ')
     page.locator('#kk-benefit-to-configurator').click()
     assert not page.locator('#kk-klikvoordeel-dialog').evaluate('(d)=>d.open')
     assert page.locator('#benefit-discount').inner_text() == '5%'
