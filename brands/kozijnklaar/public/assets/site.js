@@ -52,6 +52,38 @@
     if (!types[product].layouts.some(([value])=>value===arrangement) || !['Nog te bepalen','Kunststof','Aluminium','Hout'].includes(material)) return null;
     return {product, color, width:w, height:h, material, layout:arrangement, layoutLabel:layout.selectedOptions[0]?.textContent || '', area:w*h/1e6};
   }
+  // Fictieve, vervangbare testtarieven. Geen verkoopprijzen.
+  const testRates = {
+    kozijn: {base:280,area:360}, raam:{base:240,area:380},
+    deur:{base:540,area:410}, schuifpui:{base:900,area:490}
+  };
+  const materialFactor = {'Nog te bepalen':1,Kunststof:1,Aluminium:1.3,Hout:1.2};
+  const glassFactor = {fixed:1,two:1.12,turn:1.22,three:1.2,panel:1.08,half:1.14,glazed:1.22,slide:1.3,slide3:1.42};
+  const colorFactor = {wit:1,antraciet:1.07,zwart:1.09,creme:1.04};
+  function testPrice(c) {
+    const rate=testRates[c.product];
+    return Math.round((rate.base+rate.area*c.area)*materialFactor[c.material]*glassFactor[c.layout]*colorFactor[c.color]*100)/100;
+  }
+  function projectPrice() {return Math.round(project.reduce((sum,c)=>sum+testPrice(c)*c.quantity,0)*100)/100;}
+  function activePrice() {const c=read();return c?testPrice(c):null;}
+  function refreshPrice() {
+    const c=read();
+    const preview=$('#kk-config-price');
+    if(preview) preview.textContent=c?demoMoney(testPrice(c)):'Controleer de maten';
+    const net=$('#kk-config-net');
+    if(net) {const rate=readBenefit().demoPercent;const amount=c?testPrice(c):null;net.textContent=amount===null?'—':demoMoney(Math.round((amount-Math.round(amount*rate)/100)*100)/100)+' ('+rate+'% voordeel)';}
+    if(demoAmountInput) {
+      const price=project.length?projectPrice():activePrice();
+      demoAmountInput.value=price===null?'':price.toFixed(2);
+      const result=readBenefit();
+      updateKlikvoordeelRequestSummary(result);
+      const live=$('#kk-benefit-live-rate');
+      if(live) {
+        $('#kk-benefit-live-savings').textContent=result.demoSavings===null?'Prijs niet beschikbaar':'Besparing: '+demoMoney(result.demoSavings);
+        $('#kk-benefit-live-total').textContent=result.demoTotal===null?'':'Na korting: '+demoMoney(result.demoTotal);
+      }
+    }
+  }
   function changeType(type, reset) {
     if (!types[type]) return;
     const radio = form.querySelector(`input[name="product"][value="${type}"]`);
@@ -87,6 +119,7 @@
       $('#preview-size').textContent = 'Controleer de afmetingen';
       $('#preview-area').textContent = '—';
       txt(220,170,'Vul geldige maten in.');
+      refreshPrice();
       return;
     }
     const fixed = scaleMode.value === 'fixed';
@@ -142,6 +175,7 @@
     $('#preview-title').textContent=`${types[c.product].label} · ${colors[c.color][0]}`;
     $('#preview-size').textContent=`${c.width} × ${c.height} mm`;
     $('#preview-area').textContent=`${fmt.format(c.area)} m²`;
+    refreshPrice();
   }
   function invalidate() {
     if (!panel.hidden) {
@@ -169,6 +203,8 @@
       ['Buitenkleur',colors[c.color][0]],
       ['Ruimte',c.location || 'Niet opgegeven'],
       ['Aantal',String(c.quantity)],
+      ['Testprijs per stuk',demoMoney(testPrice(c))],
+      ['Testprijs totaal',demoMoney(testPrice(c)*c.quantity)],
       ['Indicatief oppervlak per stuk',fmt.format(c.area)+' m²'],
       ['Indicatief totaaloppervlak',fmt.format(c.area*c.quantity)+' m²']
     ];
@@ -237,7 +273,8 @@
     projectPanel.hidden=project.length===0;
     projectList.replaceChildren();
     const total=totals();
-    $('#project-total').textContent=String(project.length)+' ontwerpen · '+String(total.quantity)+' elementen · '+fmt.format(total.area)+' m² indicatief';
+    $('#project-total').textContent=String(project.length)+' ontwerpen · '+String(total.quantity)+' elementen · '+fmt.format(total.area)+' m² · testprijs '+demoMoney(projectPrice());
+    refreshPrice();
     project.forEach((c,index)=>{
       const li=document.createElement('li');
       li.className='project-item';
@@ -278,6 +315,7 @@
     const total=totals();
     $('#request-project-count').textContent='De download bevat alle '+String(project.length)+' bewaarde ontwerpen ('+String(total.quantity)+' elementen).';
     panel.hidden=false;
+    refreshPrice();
     $('#request-status').textContent='';
     $('#request-title').focus({preventScroll:true});panel.scrollIntoView({block:'start'});
   }
@@ -348,7 +386,7 @@
     });
     const yes=answers.filter(a=>a.value==='yes').length;
     const demoPercent=Math.min(5,yes);
-    const demoAmount=readDemoAmount();
+    const demoAmount=project.length?projectPrice():activePrice();
     const demoSavings=demoAmount===null?null:Math.round(demoAmount*demoPercent)/100;
     const demoTotal=demoSavings===null?null:Math.round((demoAmount-demoSavings)*100)/100;
     return {answers,answered:answers.filter(a=>a.value!==null).length,points:Math.min(100,yes*20),demoPercent,demoAmount,demoSavings,demoTotal};
@@ -357,13 +395,13 @@
     const box=$('#kk-quote-benefit-summary');
     if(!box)return;
     box.hidden=result.answered===0;
-    $('#kk-quote-benefit-rate').textContent='Demo-voordeel: '+String(result.demoPercent)+'%';
+    $('#kk-quote-benefit-rate').textContent='Klikvoordeel: '+String(result.demoPercent)+'%';
     $('#kk-quote-benefit-euros').textContent=result.demoSavings===null
-      ? 'Vul in de Klikvoordeel-sticker een voorbeeldbedrag in voor het voordeel in euro’s.'
-      : 'Voorbeeldbesparing: '+demoMoney(result.demoSavings)+' op '+demoMoney(result.demoAmount)+'.';
+      ? 'Stel een kozijn samen om je voordeel te zien.'
+      : 'Jouw voordeel: '+demoMoney(result.demoSavings)+' op '+demoMoney(result.demoAmount)+'.';
     $('#kk-quote-benefit-total').textContent=result.demoTotal===null
       ? ''
-      : 'Voorbeeldbedrag na demo-korting: '+demoMoney(result.demoTotal)+'.';
+      : 'Prijs na Klikvoordeel: '+demoMoney(result.demoTotal)+'.';
   }
   function renderBenefit() {
     const result=readBenefit();
@@ -372,6 +410,7 @@
     $('#benefit-progress').value=result.points;
     $('#benefit-answered').textContent=String(result.answered)+' van '+String(benefitQuestions.length)+' vragen beantwoord.';
     updateKlikvoordeelRequestSummary(result);
+    refreshPrice();
   }
   benefitForm.addEventListener('change',event=>{
     if(event.target.name.startsWith('benefit_')) {
@@ -407,15 +446,15 @@
       const result=readBenefit();
       $('#kk-benefit-live-rate').textContent=result.demoPercent+'%';
       $('#kk-benefit-live-savings').textContent=result.demoSavings===null
-        ? 'Vul een voorbeeldbedrag in voor het voordeel in euro’s.'
-        : 'Voorbeeldbesparing: '+demoMoney(result.demoSavings);
+        ? 'Stel een kozijn samen om je voordeel te zien.'
+        : 'Jouw voordeel: '+demoMoney(result.demoSavings);
       $('#kk-benefit-live-total').textContent=result.demoTotal===null?'':'Na korting: '+demoMoney(result.demoTotal);
       $('#kk-benefit-result-copy').textContent=result.demoAmount===null
-        ? 'Je hebt '+result.answers.filter(a=>a.value==='yes').length+' positieve antwoorden. Vul een voorbeeldbedrag in om het demo-voordeel in euro’s te zien.'
-        : 'Op basis van het voorbeeldbedrag '+demoMoney(result.demoAmount)+' is jouw demo-besparing '+demoMoney(result.demoSavings)+'.';
+        ? 'Je hebt '+result.answers.filter(a=>a.value==='yes').length+' positieve antwoorden. Stel een kozijn samen om je voordeel in euro’s te zien.'
+        : 'Op basis van de berekende prijs '+demoMoney(result.demoAmount)+' is jouw voordeel '+demoMoney(result.demoSavings)+'.';
       $('#kk-benefit-result-rate').textContent=result.demoPercent+'%';
-      $('#kk-benefit-result-euros').textContent=result.demoSavings===null?'Vul bedrag in':demoMoney(result.demoSavings);
-      $('#kk-benefit-result-total').textContent=result.demoTotal===null?'Vul een voorbeeldbedrag in':demoMoney(result.demoTotal);
+      $('#kk-benefit-result-euros').textContent=result.demoSavings===null?'Nog geen prijs':demoMoney(result.demoSavings);
+      $('#kk-benefit-result-total').textContent=result.demoTotal===null?'Stel een kozijn samen':demoMoney(result.demoTotal);
     }
     function renderKlikvoordeelStep() {
       const question=kkQuestions[kkIndex];
@@ -442,7 +481,7 @@
       kkNext.disabled=!saved;
       updateKlikvoordeelModal();
     }
-    kkOpen.addEventListener('click',()=>{kkIndex=0;kkForm.hidden=false;kkFinished.hidden=true;kkDialog.showModal();renderKlikvoordeelStep();});
+    kkOpen.addEventListener('click',()=>{refreshPrice();kkIndex=0;kkForm.hidden=false;kkFinished.hidden=true;kkDialog.showModal();renderKlikvoordeelStep();});
     $('#kk-benefit-close').addEventListener('click',()=>kkDialog.close());
     kkDialog.addEventListener('click',event=>{if(event.target===kkDialog)kkDialog.close();});
     kkBack.addEventListener('click',()=>{if(kkIndex>0){kkIndex--;renderKlikvoordeelStep();}});
@@ -456,7 +495,8 @@
     $('#kk-benefit-to-configurator').addEventListener('click',()=>{
       kkDialog.close();$('#configurator').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
     });
-    demoAmountInput.addEventListener('input',()=>{const result=readBenefit();updateKlikvoordeelRequestSummary(result);updateKlikvoordeelModal();});
+    demoAmountInput.readOnly=true;
+    demoAmountInput.addEventListener('input',()=>{refreshPrice();updateKlikvoordeelModal();});
   }
   $('#request-form').addEventListener('submit',event=>{
     event.preventDefault();
@@ -476,8 +516,8 @@
       'Voorbereidingsscore: '+String(benefit.points)+' / 100 punten',
       'Voorbeeldkorting (geen toegekende korting): '+String(benefit.demoPercent)+'%',
       'Voorbeeldbedrag: '+(benefit.demoAmount===null?'Niet ingevuld':demoMoney(benefit.demoAmount)),
-      'Voorbeeldbesparing: '+(benefit.demoSavings===null?'Niet berekend':demoMoney(benefit.demoSavings)),
-      'Voorbeeldbedrag na demo-korting: '+(benefit.demoTotal===null?'Niet berekend':demoMoney(benefit.demoTotal)),
+      'Jouw voordeel: '+(benefit.demoSavings===null?'Niet berekend':demoMoney(benefit.demoSavings)),
+      'Prijs na Klikvoordeel: '+(benefit.demoTotal===null?'Niet berekend':demoMoney(benefit.demoTotal)),
       'Geen recht op korting. Dit is uitsluitend een demonstratie; definitieve prijzen en actievoorwaarden worden later vastgesteld.','');
     content.push('Situatie: '+String(d.get('situation')),'Toelichting: '+(note||'Geen'),'','Geen gegevens naar CompanyControl verstuurd.');
     const url=URL.createObjectURL(new Blob(['\ufeff',content.join('\r\n')],{type:'text/plain;charset=utf-8'}));
