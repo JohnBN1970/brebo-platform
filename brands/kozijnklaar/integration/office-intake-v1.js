@@ -10,7 +10,9 @@
   'use strict';
   const answerKeys = ['dimensions', 'photos', 'combined', 'flexible', 'clear'];
   const validAnswers = [null, 'yes', 'no', 'unknown'];
-  const allowedProducts = ['kozijn', 'raam', 'deur', 'schuifpui'];
+  const layouts = {kozijn:['fixed','two','turn','three'],raam:['fixed','turn','two'],deur:['panel','half','glazed'],schuifpui:['slide','slide3']};
+  const materials = ['Nog te bepalen','Kunststof','Aluminium','Hout'];
+  const colors = ['wit','antraciet','zwart','creme'];
   function assert(ok, message) { if (!ok) throw new Error(message); }
   function intRange(value, min, max, name) {
     assert(Number.isSafeInteger(value) && value >= min && value <= max, 'Ongeldige ' + name);
@@ -31,7 +33,10 @@
       assert(d && typeof d === 'object', 'Ontwerp ontbreekt');
       const id = intRange(d.id, 1, 2147483647, 'ontwerp-ID');
       assert(!ids.has(id), 'Dubbel ontwerp-ID'); ids.add(id);
-      assert(allowedProducts.includes(d.product), 'Onbekend product');
+      assert(Object.prototype.hasOwnProperty.call(layouts,d.product), 'Onbekend product');
+      assert(layouts[d.product].includes(d.layout), 'Ongeldige indeling voor product');
+      assert(materials.includes(d.material), 'Ongeldig materiaal');
+      assert(colors.includes(d.color), 'Ongeldige kleur');
       return {
         id, product: d.product,
         width_mm: intRange(d.width_mm, 400, 6000, 'breedte'),
