@@ -127,10 +127,8 @@
 @media(max-width:560px){.header-inner{gap:8px}.brand img{width:39px;height:36px}.brand-name{font-size:1.22rem}.brand-name small{font-size:.4rem;margin-top:4px}.kk-klikvoordeel{padding:6px 7px;box-shadow:0 3px 0 #b94b13,0 5px 10px #15202b26}.kk-klikvoordeel strong{font-size:10px}.kk-klikvoordeel small{font-size:6.5px}.menu-toggle{padding:7px 8px;font-size:.75rem}.kk-benefit-options{grid-template-columns:1fr}.kk-benefit-inner{padding:19px}.kk-benefit-result-grid strong{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.kk-klikvoordeel{animation:none;transition:none}.kk-benefit-progress span{transition:none}}
 
-/* Wide navigation and more prominent Klik / Klak / Klaar steps. */
-@media(min-width:851px){.header-inner,.strip-inner{width:calc(100% - 64px);max-width:none}.header-inner nav{margin-left:auto;margin-right:auto}.quick-grid{padding-block:27px}.quick-grid b{font-size:clamp(2rem,2.5vw,2.8rem)}.quick-grid strong{font-size:1.35rem}.quick-grid small{font-size:1rem}}
+/* More prominent Klik / Klak / Klaar steps. */
+@media(min-width:851px){.quick-grid{padding-block:27px}.quick-grid b{font-size:clamp(2rem,2.5vw,2.8rem)}.quick-grid strong{font-size:1.35rem}.quick-grid small{font-size:1rem}}
 @media(min-width:561px) and (max-width:850px){.quick-grid b{font-size:2rem}.quick-grid strong{font-size:1.2rem}.quick-grid small{font-size:.9rem}}
 @media(max-width:560px){.quick-grid b{font-size:1.65rem}.quick-grid strong{font-size:1rem}.quick-grid small{font-size:.76rem}.quick-grid{padding-block:20px}}
 
-/* Let the two-column hero use the desktop viewport, not the content max-width. */
-@media(min-width:851px){.hero .hero-grid{width:calc(100% - 64px);max-width:none;grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr);gap:clamp(28px,3vw,64px)}.hero-copy{min-width:0}.hero-visual{min-width:0}.hero p{max-width:680px}}
