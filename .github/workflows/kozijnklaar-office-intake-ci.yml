@@ -6,12 +6,14 @@ on:
     paths:
       - 'brands/kozijnklaar/integration/**'
       - 'brands/kozijnklaar/tests/intake-contract.test.cjs'
+      - 'brands/kozijnklaar/tests/photo-transport.test.php'
       - '.github/workflows/kozijnklaar-office-intake-ci.yml'
   push:
     branches: [develop]
     paths:
       - 'brands/kozijnklaar/integration/**'
       - 'brands/kozijnklaar/tests/intake-contract.test.cjs'
+      - 'brands/kozijnklaar/tests/photo-transport.test.php'
       - '.github/workflows/kozijnklaar-office-intake-ci.yml'
   workflow_dispatch:
 
@@ -30,8 +32,15 @@ jobs:
       - name: Validate intake envelope contract
         run: node brands/kozijnklaar/tests/intake-contract.test.cjs
       - name: PHP syntax check of non-public signed sender
-        run: php -l brands/kozijnklaar/integration/send-fictitious-office-test.php
+        run: |
+          php -l brands/kozijnklaar/integration/send-fictitious-office-test.php
+          php -l brands/kozijnklaar/integration/send-fictitious-photo-office-test.php
+          php -l brands/kozijnklaar/integration/OfficeTestTransport.php
+          php -l brands/kozijnklaar/tests/photo-transport.test.php
+          php brands/kozijnklaar/tests/photo-transport.test.php
       - name: Ensure sender is outside deployed public webroot
         run: |
           test ! -e brands/kozijnklaar/public/integration/send-fictitious-office-test.php
           test ! -e brands/kozijnklaar/public/send-fictitious-office-test.php
+          test ! -e brands/kozijnklaar/public/send-fictitious-photo-office-test.php
+          test ! -e brands/kozijnklaar/public/OfficeTestTransport.php
