@@ -120,6 +120,23 @@ with sync_playwright() as p:
     page.locator('#benefit-reset').click()
     assert page.locator('#benefit-discount').inner_text() == '0%'
     assert page.locator('#benefit-answered').inner_text() == '0 van 5 vragen beantwoord.'
+    page.locator('#kk-klikvoordeel-open').click()
+    assert page.locator('#kk-klikvoordeel-dialog').evaluate('(d)=>d.open')
+    page.locator('#kk-benefit-order-value').fill('1000')
+    for _ in range(5):
+        page.locator('#kk-benefit-options label').filter(has_text='Ja').click()
+        if page.locator('#kk-benefit-next').inner_text() != 'Bekijk mijn voordeel':
+            page.locator('#kk-benefit-next').click()
+    page.locator('#kk-benefit-next').click()
+    assert page.locator('#kk-benefit-result-rate').inner_text() == '5%'
+    assert page.locator('#kk-benefit-result-euros').inner_text() == '€ 50,00'
+    assert page.locator('#kk-benefit-result-total').inner_text() == '€ 950,00'
+    assert page.locator('#benefit-discount').inner_text() == '5%'
+    assert '€ 50,00' in page.locator('#kk-quote-benefit-summary').inner_text()
+    assert '€ 950,00' in page.locator('#kk-quote-benefit-summary').inner_text()
+    page.locator('#kk-benefit-to-configurator').click()
+    assert not page.locator('#kk-klikvoordeel-dialog').evaluate('(d)=>d.open')
+    assert page.locator('#benefit-discount').inner_text() == '5%'
     page.locator('[name=notes]').fill('Fictieve test')
     # Browser policy may deny local file downloads. Inspect the actual generated Blob and filename.
     page.evaluate('''() => {
@@ -180,6 +197,12 @@ with sync_playwright() as p:
     assert mobile.locator('#aanvraag').is_visible()
     mobile.locator('input[name="benefit_dimensions"][value="yes"] + span').click()
     assert mobile.locator('#benefit-discount').inner_text() == '1%'
+    mobile.locator('#kk-klikvoordeel-open').click()
+    assert mobile.locator('#kk-klikvoordeel-dialog').evaluate('(d)=>d.open')
+    mobile.locator('#kk-benefit-options label').filter(has_text='Ja').click()
+    assert mobile.locator('#kk-benefit-live-rate').inner_text() == '1%'
     assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    mobile.locator('#kk-benefit-close').click()
+    assert not mobile.locator('#kk-klikvoordeel-dialog').evaluate('(d)=>d.open')
     print('MOBILE: NAVIGATION / NO OVERFLOW / CONFIGURATOR / SUMMARY PASS')
     browser.close()
