@@ -113,7 +113,14 @@ with sync_playwright() as p:
     def answer(name,value):
         page.locator('input[name="benefit_'+name+'"][value="'+value+'"] + span').click()
     answer('dimensions','yes')
+    assert not page.locator('#kk-photo-files').is_visible()
+    answer('photos','yes')
+    assert page.locator('#kk-photo-files').is_visible()
+    page.locator('#kk-photo-files').set_input_files({'name':'test.png','mimeType':'image/png','buffer':b'test'})
+    assert '1 foto' in page.locator('#kk-photo-status').inner_text()
     answer('photos','no')
+    assert not page.locator('#kk-photo-files').is_visible()
+    assert page.locator('#kk-photo-files').evaluate('e=>e.files.length') == 0
     answer('flexible','unknown')
     assert page.locator('#benefit-points').inner_text() == '20 / 100 punten'
     assert page.locator('#benefit-discount').inner_text() == '1%'
@@ -134,8 +141,12 @@ with sync_playwright() as p:
     assert gross > 0
     savings = int(gross * 5 + 0.5) / 100
     net = round(gross - savings, 2)
-    for _ in range(5):
+    for step in range(5):
         page.locator('#kk-benefit-options label').filter(has_text='Ja').click()
+        if step == 1:
+            assert page.locator('#kk-photo-dialog-slot #kk-photo-files').is_visible()
+            page.locator('#kk-photo-files').set_input_files({'name':'wizard.jpg','mimeType':'image/jpeg','buffer':b'test'})
+            assert '1 foto' in page.locator('#kk-photo-status').inner_text()
         if page.locator('#kk-benefit-next').inner_text() != 'Bekijk mijn voordeel':
             page.locator('#kk-benefit-next').click()
     page.locator('#kk-benefit-next').click()
@@ -147,6 +158,7 @@ with sync_playwright() as p:
     assert page.locator('#kk-quote-benefit-total').inner_text().startswith('Prijs na Klikvoordeel:')
     page.locator('#kk-benefit-to-configurator').click()
     assert not page.locator('#kk-klikvoordeel-dialog').evaluate('(d)=>d.open')
+    assert page.locator('#kk-photo-request-slot #kk-photo-files').evaluate('e=>e.files.length') == 1
     assert page.locator('#benefit-discount').inner_text() == '5%'
     page.locator('[name=notes]').fill('Fictieve test')
     # Browser policy may deny local file downloads. Inspect the actual generated Blob and filename.
