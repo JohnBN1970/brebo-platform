@@ -412,8 +412,35 @@
     updateKlikvoordeelRequestSummary(result);
     refreshPrice();
   }
+  // One shared picker keeps the selection when switching between both questionnaires.
+  const photoPicker=$('#kk-photo-picker'), photoFiles=$('#kk-photo-files');
+  const photoStatus=$('#kk-photo-status'), photoRequestSlot=$('#kk-photo-request-slot');
+  function clearPhotos() {
+    photoFiles.value='';
+    photoStatus.textContent='';
+  }
+  function syncPhotos(inDialog=false) {
+    const yes=benefitForm.querySelector('input[name="benefit_photos"]:checked')?.value==='yes';
+    if(!yes) clearPhotos();
+    const slot=inDialog?$('#kk-photo-dialog-slot'):photoRequestSlot;
+    if(photoPicker.parentElement!==slot) slot.append(photoPicker);
+    photoPicker.hidden=!yes;
+  }
+  photoFiles.addEventListener('change',()=>{
+    const files=Array.from(photoFiles.files);
+    const allowed=['image/jpeg','image/png','image/webp','image/heic','image/heif'];
+    if(files.length>10||files.some(file=>file.size>10*1024*1024||!(allowed.includes(file.type)||(!file.type&&/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name))))) {
+      clearPhotos();
+      photoStatus.textContent='Kies maximaal 10 JPG-, PNG-, WebP- of HEIC/HEIF-foto’s van elk maximaal 10 MB.';
+      return;
+    }
+    photoStatus.textContent=files.length?files.length+' foto’s geselecteerd. Nog niet verzonden.':'';
+  });
+  $('#kk-photo-clear').addEventListener('click',clearPhotos);
+  syncPhotos();
   benefitForm.addEventListener('change',event=>{
     if(event.target.name.startsWith('benefit_')) {
+      if(event.target.name==='benefit_photos') syncPhotos(photoPicker.parentElement===$('#kk-photo-dialog-slot'));
       renderBenefit();
       $('#request-status').textContent='';
     }
@@ -422,6 +449,7 @@
     for(const [name] of benefitQuestions) {
       benefitForm.querySelectorAll('input[name="'+name+'"]').forEach(el=>{el.checked=false;});
     }
+    syncPhotos();
     renderBenefit();
     $('#request-status').textContent='';
   });
@@ -474,6 +502,7 @@
         const span=document.createElement('span');span.textContent=labelText;
         label.append(input,span);kkOptions.append(label);
       });
+      syncPhotos(question.name==='benefit_photos');
       kkProgress.style.width=((kkIndex+1)/kkQuestions.length*100)+'%';
       kkCount.textContent='Vraag '+(kkIndex+1)+' van '+kkQuestions.length;
       kkBack.disabled=kkIndex===0;
@@ -483,6 +512,7 @@
     }
     kkOpen.addEventListener('click',()=>{refreshPrice();kkIndex=0;kkForm.hidden=false;kkFinished.hidden=true;kkDialog.showModal();renderKlikvoordeelStep();});
     $('#kk-benefit-close').addEventListener('click',()=>kkDialog.close());
+    kkDialog.addEventListener('close',()=>syncPhotos());
     kkDialog.addEventListener('click',event=>{if(event.target===kkDialog)kkDialog.close();});
     kkBack.addEventListener('click',()=>{if(kkIndex>0){kkIndex--;renderKlikvoordeelStep();}});
     kkNext.addEventListener('click',()=>{
