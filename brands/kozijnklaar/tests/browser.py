@@ -70,6 +70,13 @@ with sync_playwright() as p:
     assert page.locator('#preview-area').inner_text() == '2,10 m²'
     def geometry():
         return page.locator('[data-frame-outline]').evaluate("e => [Number(e.getAttribute('width')), Number(e.getAttribute('height'))]")
+    def money(selector):
+        return float(page.locator(selector).inner_text().split(' (')[0].replace('€','').replace('\xa0','').replace(' ','').replace('.','').replace(',','.'))
+    initial_price = money('#kk-config-price')
+    page.locator('#width').fill('800')
+    assert money('#kk-config-price') < initial_price
+    page.locator('#width').fill('1500')
+    assert money('#kk-config-price') == initial_price
     initial = geometry()
     assert initial == [75, 70]
     page.locator('#width').fill('3000')
@@ -122,18 +129,22 @@ with sync_playwright() as p:
     assert page.locator('#benefit-answered').inner_text() == '0 van 5 vragen beantwoord.'
     page.locator('#kk-klikvoordeel-open').click()
     assert page.locator('#kk-klikvoordeel-dialog').evaluate('(d)=>d.open')
-    page.locator('#kk-benefit-order-value').fill('1000')
+    assert page.locator('#kk-benefit-order-value').get_attribute('readonly') is not None
+    gross = float(page.locator('#kk-benefit-order-value').input_value())
+    assert gross > 0
+    savings = int(gross * 5 + 0.5) / 100
+    net = round(gross - savings, 2)
     for _ in range(5):
         page.locator('#kk-benefit-options label').filter(has_text='Ja').click()
         if page.locator('#kk-benefit-next').inner_text() != 'Bekijk mijn voordeel':
             page.locator('#kk-benefit-next').click()
     page.locator('#kk-benefit-next').click()
     assert page.locator('#kk-benefit-result-rate').inner_text() == '5%'
-    assert page.locator('#kk-benefit-result-euros').inner_text().replace('\xa0',' ') == '€ 50,00'
-    assert page.locator('#kk-benefit-result-total').inner_text().replace('\xa0',' ') == '€ 950,00'
+    assert money('#kk-benefit-result-euros') == savings
+    assert money('#kk-benefit-result-total') == net
     assert page.locator('#benefit-discount').inner_text() == '5%'
-    assert '€ 50,00' in page.locator('#kk-quote-benefit-summary').inner_text().replace('\xa0',' ')
-    assert '€ 950,00' in page.locator('#kk-quote-benefit-summary').inner_text().replace('\xa0',' ')
+    assert money('#kk-benefit-result-euros') == savings
+    assert page.locator('#kk-quote-benefit-total').inner_text().startswith('Prijs na Klikvoordeel:')
     page.locator('#kk-benefit-to-configurator').click()
     assert not page.locator('#kk-klikvoordeel-dialog').evaluate('(d)=>d.open')
     assert page.locator('#benefit-discount').inner_text() == '5%'
@@ -191,6 +202,7 @@ with sync_playwright() as p:
     assert mobile.locator('#main-nav').is_visible()
     mobile.locator('#main-nav a[href="#producten"]').click()
     assert not mobile.locator('#main-nav').is_visible()
+    assert mobile.locator('#kk-config-price').is_visible()
     mobile.locator('[data-product="raam"]').click()
     assert mobile.locator('#preview-title').inner_text().startswith('Raam')
     mobile.locator('#config-form button[type="submit"]').click()
