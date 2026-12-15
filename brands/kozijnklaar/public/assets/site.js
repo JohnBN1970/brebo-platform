@@ -330,6 +330,15 @@
   ];
   const benefitForm = $('#request-form');
   const benefitAnswers = {yes:'Ja',no:'Nee',unknown:'Weet ik nog niet'};
+  const demoAmountInput = $('#kk-benefit-order-value');
+  const demoMoney = value => new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+  function readDemoAmount() {
+    if (!demoAmountInput) return null;
+    const raw=demoAmountInput.value.trim();
+    if (raw==='') return null;
+    const value=Number(raw);
+    return Number.isFinite(value)&&value>=0&&value<=10000000?value:null;
+  }
   function readBenefit() {
     const data=new FormData(benefitForm);
     const answers=benefitQuestions.map(([name,label])=>{
@@ -338,7 +347,23 @@
       return {label,value};
     });
     const yes=answers.filter(a=>a.value==='yes').length;
-    return {answers,answered:answers.filter(a=>a.value!==null).length,points:yes*20,demoPercent:yes};
+    const demoPercent=Math.min(5,yes);
+    const demoAmount=readDemoAmount();
+    const demoSavings=demoAmount===null?null:Math.round(demoAmount*demoPercent)/100;
+    const demoTotal=demoSavings===null?null:Math.round((demoAmount-demoSavings)*100)/100;
+    return {answers,answered:answers.filter(a=>a.value!==null).length,points:Math.min(100,yes*20),demoPercent,demoAmount,demoSavings,demoTotal};
+  }
+  function updateKlikvoordeelRequestSummary(result) {
+    const box=$('#kk-quote-benefit-summary');
+    if(!box)return;
+    box.hidden=result.answered===0;
+    $('#kk-quote-benefit-rate').textContent='Demo-voordeel: '+String(result.demoPercent)+'%';
+    $('#kk-quote-benefit-euros').textContent=result.demoSavings===null
+      ? 'Vul in de Klikvoordeel-sticker een voorbeeldbedrag in voor het voordeel in euro’s.'
+      : 'Voorbeeldbesparing: '+demoMoney(result.demoSavings)+' op '+demoMoney(result.demoAmount)+'.';
+    $('#kk-quote-benefit-total').textContent=result.demoTotal===null
+      ? ''
+      : 'Voorbeeldbedrag na demo-korting: '+demoMoney(result.demoTotal)+'.';
   }
   function renderBenefit() {
     const result=readBenefit();
@@ -346,6 +371,7 @@
     $('#benefit-discount').textContent=String(result.demoPercent)+'%';
     $('#benefit-progress').value=result.points;
     $('#benefit-answered').textContent=String(result.answered)+' van '+String(benefitQuestions.length)+' vragen beantwoord.';
+    updateKlikvoordeelRequestSummary(result);
   }
   benefitForm.addEventListener('change',event=>{
     if(event.target.name.startsWith('benefit_')) {
@@ -361,6 +387,77 @@
     $('#request-status').textContent='';
   });
   renderBenefit();
+  // Header-led Klikvoordeel wizard shares the exact same answers as the request form.
+  const kkDialog=$('#kk-klikvoordeel-dialog');
+  if(kkDialog) {
+    const kkOpen=$('#kk-klikvoordeel-open');
+    const kkQuestions=[
+      {name:'benefit_dimensions',title:'Heb je globale maten van de kozijnen beschikbaar?'},
+      {name:'benefit_photos',title:"Heb je foto's van de bestaande situatie beschikbaar?"},
+      {name:'benefit_combined',title:'Kunnen de gekozen kozijnen in één werkfase worden geplaatst?'},
+      {name:'benefit_flexible',title:'Ben je flexibel in het kiezen van een montageperiode?'},
+      {name:'benefit_clear',title:'Kun je de binnenruimte rond de kozijnen vrijmaken voor montage?'}
+    ];
+    const kkTitle=$('#kk-benefit-question-title'),kkOptions=$('#kk-benefit-options');
+    const kkProgress=$('#kk-benefit-progress'),kkCount=$('#kk-benefit-count');
+    const kkBack=$('#kk-benefit-back'),kkNext=$('#kk-benefit-next');
+    const kkForm=$('#kk-benefit-form'),kkFinished=$('#kk-benefit-finished');
+    let kkIndex=0;
+    function updateKlikvoordeelModal() {
+      const result=readBenefit();
+      $('#kk-benefit-live-rate').textContent=result.demoPercent+'%';
+      $('#kk-benefit-live-savings').textContent=result.demoSavings===null
+        ? 'Vul een voorbeeldbedrag in voor het voordeel in euro’s.'
+        : 'Voorbeeldbesparing: '+demoMoney(result.demoSavings);
+      $('#kk-benefit-live-total').textContent=result.demoTotal===null?'':'Na korting: '+demoMoney(result.demoTotal);
+      $('#kk-benefit-result-copy').textContent=result.demoAmount===null
+        ? 'Je hebt '+result.answers.filter(a=>a.value==='yes').length+' positieve antwoorden. Vul een voorbeeldbedrag in om het demo-voordeel in euro’s te zien.'
+        : 'Op basis van het voorbeeldbedrag '+demoMoney(result.demoAmount)+' is jouw demo-besparing '+demoMoney(result.demoSavings)+'.';
+      $('#kk-benefit-result-rate').textContent=result.demoPercent+'%';
+      $('#kk-benefit-result-euros').textContent=result.demoSavings===null?'Vul bedrag in':demoMoney(result.demoSavings);
+      $('#kk-benefit-result-total').textContent=result.demoTotal===null?'Vul een voorbeeldbedrag in':demoMoney(result.demoTotal);
+    }
+    function renderKlikvoordeelStep() {
+      const question=kkQuestions[kkIndex];
+      const saved=readBenefit().answers[kkIndex].value;
+      kkTitle.textContent=question.title;
+      kkOptions.replaceChildren();
+      [['yes','Ja'],['no','Nee'],['unknown','Weet ik nog niet']].forEach(([value,labelText])=>{
+        const label=document.createElement('label');
+        const input=document.createElement('input');
+        input.type='radio';input.name='kk-wizard-answer';input.value=value;input.checked=saved===value;
+        input.addEventListener('change',()=>{
+          const source=benefitForm.querySelector('input[name="'+question.name+'"][value="'+value+'"]');
+          if(source){source.checked=true;source.dispatchEvent(new Event('change',{bubbles:true}));}
+          renderKlikvoordeelStep();
+          updateKlikvoordeelModal();
+        });
+        const span=document.createElement('span');span.textContent=labelText;
+        label.append(input,span);kkOptions.append(label);
+      });
+      kkProgress.style.width=((kkIndex+1)/kkQuestions.length*100)+'%';
+      kkCount.textContent='Vraag '+(kkIndex+1)+' van '+kkQuestions.length;
+      kkBack.disabled=kkIndex===0;
+      kkNext.textContent=kkIndex===kkQuestions.length-1?'Bekijk mijn voordeel':'Volgende';
+      kkNext.disabled=!saved;
+      updateKlikvoordeelModal();
+    }
+    kkOpen.addEventListener('click',()=>{kkIndex=0;kkForm.hidden=false;kkFinished.hidden=true;kkDialog.showModal();renderKlikvoordeelStep();});
+    $('#kk-benefit-close').addEventListener('click',()=>kkDialog.close());
+    kkDialog.addEventListener('click',event=>{if(event.target===kkDialog)kkDialog.close();});
+    kkBack.addEventListener('click',()=>{if(kkIndex>0){kkIndex--;renderKlikvoordeelStep();}});
+    kkNext.addEventListener('click',()=>{
+      if(!readBenefit().answers[kkIndex].value)return;
+      if(kkIndex<kkQuestions.length-1){kkIndex++;renderKlikvoordeelStep();return;}
+      kkForm.hidden=true;kkFinished.hidden=false;kkProgress.style.width='100%';
+      kkCount.textContent='Alle vragen beantwoord';updateKlikvoordeelModal();
+    });
+    $('#kk-benefit-restart').addEventListener('click',()=>{kkIndex=0;kkForm.hidden=false;kkFinished.hidden=true;renderKlikvoordeelStep();});
+    $('#kk-benefit-to-configurator').addEventListener('click',()=>{
+      kkDialog.close();$('#configurator').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+    });
+    demoAmountInput.addEventListener('input',()=>{const result=readBenefit();updateKlikvoordeelRequestSummary(result);updateKlikvoordeelModal();});
+  }
   $('#request-form').addEventListener('submit',event=>{
     event.preventDefault();
     if(!project.length||!event.currentTarget.reportValidity())return;
@@ -373,11 +470,15 @@
       content.push('ONTWERP '+String(index+1),...rows(c).map(([k,v])=>k+': '+v),'');
     });
     const benefit=readBenefit();
-    content.push('KLIKVOORDEEL — UITSLUITEND TEST', 'Vragenlijstversie: klikvoordeel-demo-v1',
+    content.push('KLIKVOORDEEL — UITSLUITEND DEMO',
+      'Vragenlijstversie: klikvoordeel-demo-v1',
       ...benefit.answers.map(a=>a.label+' '+(a.value===null?'Niet beantwoord':benefitAnswers[a.value])),
       'Voorbereidingsscore: '+String(benefit.points)+' / 100 punten',
       'Voorbeeldkorting (geen toegekende korting): '+String(benefit.demoPercent)+'%',
-      'Geen recht op korting. Definitieve beoordeling en regels in CompanyControl vereist.','');
+      'Voorbeeldbedrag: '+(benefit.demoAmount===null?'Niet ingevuld':demoMoney(benefit.demoAmount)),
+      'Voorbeeldbesparing: '+(benefit.demoSavings===null?'Niet berekend':demoMoney(benefit.demoSavings)),
+      'Voorbeeldbedrag na demo-korting: '+(benefit.demoTotal===null?'Niet berekend':demoMoney(benefit.demoTotal)),
+      'Geen recht op korting. Dit is uitsluitend een demonstratie; definitieve prijzen en actievoorwaarden worden later vastgesteld.','');
     content.push('Situatie: '+String(d.get('situation')),'Toelichting: '+(note||'Geen'),'','Geen gegevens naar CompanyControl verstuurd.');
     const url=URL.createObjectURL(new Blob(['\ufeff',content.join('\r\n')],{type:'text/plain;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='kozijn-klaar-testaanvraag.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
