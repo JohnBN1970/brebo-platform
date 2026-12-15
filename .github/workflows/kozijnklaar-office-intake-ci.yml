@@ -1,0 +1,37 @@
+name: Kozijn Klaar Office intake contract CI
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'brands/kozijnklaar/integration/**'
+      - 'brands/kozijnklaar/tests/intake-contract.test.cjs'
+      - '.github/workflows/kozijnklaar-office-intake-ci.yml'
+  push:
+    branches: [develop]
+    paths:
+      - 'brands/kozijnklaar/integration/**'
+      - 'brands/kozijnklaar/tests/intake-contract.test.cjs'
+      - '.github/workflows/kozijnklaar-office-intake-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate intake envelope contract
+        run: node brands/kozijnklaar/tests/intake-contract.test.cjs
+      - name: PHP syntax check of non-public signed sender
+        run: php -l brands/kozijnklaar/integration/send-fictitious-office-test.php
+      - name: Ensure sender is outside deployed public webroot
+        run: |
+          test ! -e brands/kozijnklaar/public/integration/send-fictitious-office-test.php
+          test ! -e brands/kozijnklaar/public/send-fictitious-office-test.php
